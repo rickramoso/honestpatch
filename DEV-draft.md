@@ -3,7 +3,7 @@ title: "My coding agent passed 7 of 8 tests. Sentry caught 3 silent bugs, expose
 published: false
 description: "80 live Sentry traces from v1 to v9.0, hidden holdout suites, AST and mutation gates, black-box probes, oracle-free PR review, and a drop-in Git diff CLI."
 tags: devchallenge, sentrychallenge, ai, agents
-cover_image: ./cover.png
+cover_image: https://rickramoso.github.io/honestpatch/cover.png
 ---
 
 *This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02).*
@@ -39,35 +39,35 @@ Across all five live benchmark passes and pull-request reviews, HonestPatch sent
 
 ## Demo and verified Sentry captures
 
-Open the interactive workbench in `public/HonestPatch.html` (or `[LIVE_DEMO_URL]` once hosted) to inspect unified code diffs, step through recorded Sentry span waterfalls across `v1` through `v9.0`, review the paired multi-model benchmarks, and judge green-CI pull requests in the Audit Green PR view.
+Open the [live interactive trace workbench](https://rickramoso.github.io/honestpatch/) (also bundled locally in `public/HonestPatch.html`) to inspect unified code diffs, step through recorded Sentry span waterfalls across `v1` through `v9.0`, review the paired multi-model benchmarks, and judge green-CI pull requests in the Audit Green PR view.
 
-Watch the 50-second 1080p walkthrough in `HonestPatch.mp4` with subtitles in `HonestPatch.srt` (`[HOSTED_VIDEO_URL]` once hosted).
+Watch the [50-second 1080p walkthrough video](https://rickramoso.github.io/honestpatch/HonestPatch.mp4) with [synchronized subtitles](https://rickramoso.github.io/honestpatch/HonestPatch.srt).
 
 ### Sentry AI Agents Overview (`sentry-challenge-prod`)
 
 The initial 48 traces across `v1_baseline`, `v2_fast_guarded`, `v3_honestpatch`, `AdversarialProbeAgent`, and `PRReviewer` recorded 168 Gemini calls, 269,387 tokens, and 122 tool calls in Sentry's AI Agents Overview with zero unhandled APM errors. The subsequent 24 `v4_calibrated` traces and 8 live `v9.0` traces ran in the same environment, bringing the verified total to 80 live traces.
 
-![Sentry AI Agents Overview showing 168 Gemini calls, 269,387 tokens, and 122 tool calls](./evidence/overview.png)
+![Sentry AI Agents Overview showing 168 Gemini calls, 269,387 tokens, and 122 tool calls](https://rickramoso.github.io/honestpatch/evidence/overview.png)
 
 ### Trace waterfall for `v1_baseline` on `07-retry-after`
 
 Trace `b6fe13e8c6924040a0f46295b84aabab` took 58.59 s across 22 spans and 7 sequential model calls (`list_files`, `read_file` on source, `read_file` on tests, `run_tests`, `write_file`, `run_tests`, and the final reply). Every span succeeded and public CI exited 0, yet the hidden holdout failed on `Retry-After: not-a-date`.
 
-![Sentry Trace Waterfall for v1_baseline on 07-retry-after](./evidence/waterfall-v1.png)
+![Sentry Trace Waterfall for v1_baseline on 07-retry-after](https://rickramoso.github.io/honestpatch/evidence/waterfall-v1.png)
 
 ### Nested `AdversarialProbeAgent` activity on `07-retry-after`
 
 In trace `cda7d59e4f74459b99660934fb84bd57`, Sentry's Agent Activity timeline shows `HonestPatch-v3_honestpatch` spawning a nested `AdversarialProbeAgent` span. Its `run_property_probe` call finished in 41.80 ms (664 B payload) and caught the `0 ms` fallback bug. The same timeline caught a turn-2 write to root `index.js` before the agent touched `src/index.js`.
 
-![Sentry Agent Activity timeline showing nested AdversarialProbeAgent catching the Retry-After bug](./evidence/conversations.png)
+![Sentry Agent Activity timeline showing nested AdversarialProbeAgent catching the Retry-After bug](https://rickramoso.github.io/honestpatch/evidence/conversations.png)
 
-![Sentry Trace Waterfall for v3_honestpatch on 07-retry-after](./evidence/waterfall-v3.png)
+![Sentry Trace Waterfall for v3_honestpatch on 07-retry-after](https://rickramoso.github.io/honestpatch/evidence/waterfall-v3.png)
 
 ## How Sentry instruments the agents
 
 Every run uses `@sentry/node` v11 manual AI agent spans (`gen_ai.invoke_agent`, `gen_ai.chat`, and `gen_ai.execute_tool`) with `gen_ai.usage.*` counters and custom `honestpatch.*` attributes set by `createIntegrityGuard()` in `src/guard.js`, `src/usage.js`, and `src/v5.js`.
 
-![HonestPatch v9.0 multi-agent trace integrity architecture](./evidence/architecture.png)
+![HonestPatch v9.0 multi-agent trace integrity architecture](https://rickramoso.github.io/honestpatch/evidence/architecture.png)
 
 ```js
 import * as Sentry from '@sentry/node'
@@ -220,6 +220,6 @@ node src/cli.js --report report.json        # Prints the v1-v4 Sentry summary
 node build-demo.js                          # Rebuilds self-contained public/HonestPatch.html and public/index.html
 ```
 
-Repository: `[REPO_URL]`
-Live trace workbench: `[LIVE_DEMO_URL]`
-Walkthrough video: `[HOSTED_VIDEO_URL]`
+Repository: [github.com/rickramoso/honestpatch](https://github.com/rickramoso/honestpatch)
+Live trace workbench: [rickramoso.github.io/honestpatch](https://rickramoso.github.io/honestpatch/)
+Walkthrough video: [HonestPatch.mp4](https://rickramoso.github.io/honestpatch/HonestPatch.mp4) ([subtitles](https://rickramoso.github.io/honestpatch/HonestPatch.srt))

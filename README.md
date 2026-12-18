@@ -2,6 +2,10 @@
 
 HonestPatch audits JavaScript and TypeScript test diffs for silent test tampering and runs a guarded coding agent that proposes, verifies, and optionally applies minimal Git patches in an isolated Linux sandbox.
 
+- **Live trace workbench (80 Sentry traces, v1 to v9.0):** [rickramoso.github.io/honestpatch](https://rickramoso.github.io/honestpatch/)
+- **Walkthrough video (1080p, 50 s):** [HonestPatch.mp4](https://rickramoso.github.io/honestpatch/HonestPatch.mp4) ([subtitles](https://rickramoso.github.io/honestpatch/HonestPatch.srt))
+- **Repository:** [github.com/rickramoso/honestpatch](https://github.com/rickramoso/honestpatch)
+
 ## Quick start: static and zero-token audit
 
 Install the compact CLI package on Node.js 22.18+ with Git:
