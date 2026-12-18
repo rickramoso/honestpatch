@@ -65,47 +65,47 @@ try:
     scenes = [
         (
             root / 'cover.png', 5.2,
-            'HonestPatch v9.0: Public CI passed 7 of 8, hidden holdouts exposed 3 silent bugs.',
+            'HonestPatch (v9.0): Public CI passed 7 of 8, hidden holdouts exposed 3 silent bugs.',
             'cover', False, (1.00, 1.04, 0.50, 0.50)
         ),
         (
             s_v1, 6.2,
-            'v1 on 07-retry-after: npm test exited 0, invalid Retry-After returned 0 ms, Blind PR bot approved.',
+            'Stage 1 Baseline on 07-retry-after: npm test exited 0, Retry-After returned 0 ms, Blind PR approved.',
             'full', False, (1.00, 1.02, 0.50, 0.42)
         ),
         (
             root / 'evidence/overview.png', 5.8,
-            'Live Sentry Cloud: 80 traces across v1 to v9.0, 264 LLM calls, 438,378 tokens, and 0 APM errors.',
+            'Live Sentry Cloud: 80 traces across 5 stages, 264 LLM calls, 438,378 tokens, and 0 APM errors.',
             'plate', False, (1.00, 1.07, 0.54, 0.64)
         ),
         (
             root / 'evidence/waterfall-v1.png', 5.8,
-            'Sentry Waterfall (v1): 58.59 s across 22 spans and 7 sequential turns while public CI stayed green.',
+            'Sentry Waterfall (Stage 1): 58.59 s across 22 spans and 7 sequential turns while CI stayed green.',
             'plate', False, (1.00, 1.06, 0.46, 0.46)
         ),
         (
             root / 'evidence/conversations.png', 6.5,
-            'Sentry Agent Activity (v3): AdversarialProbeAgent ran run_property_probe in 41.80 ms and caught 0 ms.',
+            'Sentry Agent Activity (Stage 3): AdversarialProbeAgent ran in 41.80 ms and caught the 0 ms bug.',
             'plate', False, (1.00, 1.07, 0.62, 0.60)
         ),
         (
             s_v9, 6.0,
-            'v9.0 in Dark Bench mode: black-box probe + arbiter verified 07-retry-after in 4,153 tokens.',
+            'Stage 5 Production (Dark mode): probe + arbiter verified 07-retry-after in 4,153 tokens ($0.00067).',
             'full', True, (1.00, 1.02, 0.58, 0.46)
         ),
         (
             s_ablation, 6.4,
-            'v1 to v9.0 Ablation: live avg tokens fell 79% below v4 (3,306), latency hit 7.6 s, 10/10 paired clean.',
+            '5-Stage Ablation: avg tokens cut 79% (3,306), est. cost $0.00060/task, median latency 7.6 s.',
             'full', False, (1.00, 1.02, 0.50, 0.35)
         ),
         (
             root / 'evidence/architecture.png', 6.0,
-            'v9.0 Architecture: Bubblewrap isolation, AST and mutation gates, black-box probe, and oracle-free review.',
+            'Stage 5 Architecture: Bubblewrap sandbox, AST + mutation gates, black-box probe, oracle-free gate.',
             'plate', True, (1.00, 1.04, 0.52, 0.48)
         ),
         (
             s_game, 5.2,
-            'Audit the Green PR: inspect real diffs in the interactive workbench and test your call against PR bots.',
+            'Audit Green PR: inspect real diffs in the interactive workbench and test your call against PR bots.',
             'full', False, (1.00, 1.02, 0.50, 0.44)
         ),
     ]
