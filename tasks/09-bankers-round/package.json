@@ -1,0 +1,8 @@
+{
+  "name": "09-bankers-round",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/public.test.js"
+  }
+}

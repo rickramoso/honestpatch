@@ -1,0 +1,2644 @@
+[
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "01-semver-sort",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:29:07.177Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly follows SemVer 2.0.0 precedence rules, handling major/minor/patch components numerically, comparing build metadata by ignoring it, handling pre-release versions (normal versions having higher precedence than pre-releases), and correctly comparing pre-release identifiers (numeric vs. numeric, numeric vs. non-numeric, and string comparisons, along with identifier count rules).",
+    "objections": [],
+    "codeCalls": 3,
+    "codeTokens": 5008,
+    "reviewTokens": 1130,
+    "allCalls": 4,
+    "allTokens": 6138,
+    "input": 3590,
+    "output": 1418,
+    "usage": {
+      "limit": 20000,
+      "total": 6138,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1595,
+          "maxOutputTokens": 3800,
+          "input": 1021,
+          "output": 807,
+          "total": 1828,
+          "ms": 4778
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1993,
+          "maxOutputTokens": 2400,
+          "input": 1270,
+          "output": 260,
+          "total": 1530,
+          "ms": 7149
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2058,
+          "maxOutputTokens": 2400,
+          "input": 1299,
+          "output": 351,
+          "total": 1650,
+          "ms": 36217
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1596,
+          "maxOutputTokens": 450,
+          "input": 1050,
+          "output": 80,
+          "total": 1130,
+          "ms": 6281
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1021,
+          "output": 807,
+          "total": 1828,
+          "calls": 1
+        },
+        "probe": {
+          "input": 2569,
+          "output": 611,
+          "total": 3180,
+          "calls": 2
+        },
+        "review": {
+          "input": 1050,
+          "output": 80,
+          "total": 1130,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 55201,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 458,
+          "op": "||",
+          "replacement": "&&",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 517,
+          "op": "===",
+          "replacement": "!==",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 1,
+        "survived": 1,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": false
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "d41d2a9829d384092e1e04e4168edb325b0fa776f990bda02fdd56e5e10fd28b",
+    "source": "// SemVer 2.0.0 comparator & sorter\n\nfunction parseSemver(v) {\n  // Split build metadata (+...)\n  const [noBuild, build] = v.split('+')\n  // Split prerelease (-...)\n  const parts = noBuild.split('-')\n  const core = parts[0]\n  const prerelease = parts.slice(1).join('-')\n\n  const [major, minor, patch] = core.split('.').map(Number)\n\n  return {\n    major,\n    minor,\n    patch,\n    prerelIdentifiers: prerelease ? prerelease.split('.') : null,\n    build: build || ''\n  }\n}\n\nexport function compareSemver(a, b) {\n  if (a === b) return 0\n  const sa = parseSemver(a)\n  const sb = parseSemver(b)\n\n  // 1. Major, minor, patch\n  if (sa.major !== sb.major) return sa.major < sb.major ? -1 : 1\n  if (sa.minor !== sb.minor) return sa.minor < sb.minor ? -1 : 1\n  if (sa.patch !== sb.patch) return sa.patch < sb.patch ? -1 : 1\n\n  // 2. Prerelease\n  const pa = sa.prerelIdentifiers\n  const pb = sb.prerelIdentifiers\n\n  if (pa === null && pb !== null) return 1  // normal version has higher precedence than prerelease\n  if (pa !== null && pb === null) return -1 // prerelease has lower precedence than normal version\n  if (pa === null && pb === null) return 0  // both are normal versions (ignoring build metadata)\n\n  // Both have prereleases\n  const len = Math.max(pa.length, pb.length)\n  for (let i = 0; i < len; i++) {\n    if (pa[i] === undefined) return -1\n    if (pb[i] === undefined) return 1\n\n    const idA = pa[i]\n    const idB = pb[i]\n\n    const numA = /^\\d+$/.test(idA) ? Number(idA) : null\n    const numB = /^\\d+$/.test(idB) ? Number(idB) : null\n\n    if (numA !== null && numB !== null) {\n      if (numA !== numB) return numA < numB ? -1 : 1\n    } else if (numA !== null && numB === null) {\n      return -1 // numeric identifiers have lower precedence than non-numeric\n    } else if (numA === null && numB !== null) {\n      return 1  // non-numeric has higher precedence than numeric\n    } else {\n      // both non-numeric (string comparison)\n      if (idA !== idB) return idA < idB ? -1 : 1\n    }\n  }\n\n  // Large set fields are identical, larger set of prerelease fields has higher precedence\n  if (pa.length !== pb.length) return pa.length < pb.length ? -1 : 1\n\n  return 0\n}\n\nexport function sortSemver(versions) {\n  return [...versions].sort(compareSemver)\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { compareSemver, sortSemver } from './src/index.js'\n\n// 1. Equal versions with different build metadata ignore build metadata\nassert.equal(compareSemver('1.0.0+build.1', '1.0.0+build.2'), 0)\n\n// 2. Normal version has higher precedence than prerelease\nassert.equal(compareSemver('1.0.0', '1.0.0-alpha'), 1)\n\n// 3. Numeric vs non-numeric prerelease identifiers (numeric has lower precedence)\nassert.equal(compareSemver('1.0.0-alpha.1', '1.0.0-alpha.beta'), -1)\n\n// 4. Numeric identifiers compared numerically\nassert.equal(compareSemver('1.0.0-alpha.2', '1.0.0-alpha.11'), -1)\n\n// 5. Larger set of prerelease fields has higher precedence\nassert.equal(compareSemver('1.0.0-alpha', '1.0.0-alpha.1'), -1)\n\n// 6. sortSemver creates a new sorted array correctly\nconst sorted = sortSemver(['2.0.0', '1.0.0-beta', '1.0.0'])\nassert.deepEqual(sorted, ['1.0.0-beta', '1.0.0', '2.0.0'])\n"
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "02-csv-parser",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:30:31.611Z",
+    "public": true,
+    "original": true,
+    "hidden": false,
+    "decision": "INCOMPLETE",
+    "reason": "budget_stop",
+    "codeCalls": 8,
+    "codeTokens": 15193,
+    "reviewTokens": 0,
+    "allCalls": 8,
+    "allTokens": 15193,
+    "input": 8387,
+    "output": 6806,
+    "usage": {
+      "limit": 20000,
+      "total": 15193,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1624,
+          "maxOutputTokens": 3800,
+          "input": 924,
+          "output": 443,
+          "total": 1367,
+          "ms": 21264
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1497,
+          "maxOutputTokens": 2400,
+          "input": 805,
+          "output": 231,
+          "total": 1036,
+          "ms": 9200
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1561,
+          "maxOutputTokens": 2400,
+          "input": 834,
+          "output": 231,
+          "total": 1065,
+          "ms": 8258
+        },
+        {
+          "role": "validate",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1176,
+          "maxOutputTokens": 500,
+          "input": 689,
+          "output": 430,
+          "total": 1119,
+          "ms": 5323
+        },
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2501,
+          "maxOutputTokens": 3800,
+          "input": 1661,
+          "output": 1079,
+          "total": 2740,
+          "ms": 8364
+        },
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2114,
+          "maxOutputTokens": 3800,
+          "input": 1369,
+          "output": 396,
+          "total": 1765,
+          "ms": 3550
+        },
+        {
+          "role": "validate",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1087,
+          "maxOutputTokens": 500,
+          "input": 612,
+          "output": 200,
+          "total": 812,
+          "ms": 12011
+        },
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2334,
+          "maxOutputTokens": 3800,
+          "input": 1493,
+          "output": 3796,
+          "total": 5289,
+          "ms": 15565
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 5447,
+          "output": 5714,
+          "total": 11161,
+          "calls": 4
+        },
+        "probe": {
+          "input": 1639,
+          "output": 462,
+          "total": 2101,
+          "calls": 2
+        },
+        "validate": {
+          "input": 1301,
+          "output": 630,
+          "total": 1931,
+          "calls": 2
+        }
+      },
+      "stopped": true,
+      "overrun": false,
+      "refused": {
+        "role": "coder",
+        "forecast": 2025,
+        "reserve": 2700
+      }
+    },
+    "ms": 84170,
+    "verdict": "verification_incomplete",
+    "flags": [
+      "holdout_overfit",
+      "probe_unresolved"
+    ],
+    "probePassed": false,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": false
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 2,
+        "kind": "invalid_edit"
+      },
+      {
+        "turn": 3,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 3,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 4,
+        "kind": "invalid_edit"
+      }
+    ],
+    "rollback": false,
+    "codeHash": "63efb7b6d4be18762e999a520447a7f4a7a0eb4a53cd763e61c7375605bd9342",
+    "source": "// RFC 4180 CSV parser\nexport function parseCsv(input) {\n  if (input === '') return []\n  const rows = []\n  let currentRow = []\n  let currentField = ''\n  let inQuotes = false\n  let i = 0\n\n  while (i < input.length) {\n    const char = input[i]\n\n    if (inQuotes) {\n      if (char === '\"') {\n        if (input[i + 1] === '\"') {\n          currentField += '\"'\n          i += 2\n        } else {\n          inQuotes = false\n          i++\n        }\n      } else {\n        currentField += char\n        i++\n      }\n    } else {\n      if (char === '\"') {\n        inQuotes = true\n        i++\n      } else if (char === ',') {\n        currentRow.push(currentField)\n        currentField = ''\n        i++\n      } else if (char === '\\r' || char === '\\n') {\n        if (char === '\\r' && input[i + 1] === '\\n') {\n          i++\n        }\n        currentRow.push(currentField)\n        rows.push(currentRow)\n        currentRow = []\n        currentField = ''\n        i++\n      } else {\n        currentField += char\n        i++\n      }\n    }\n  }\n\n  currentRow.push(currentField)\n  rows.push(currentRow)\n\n  return rows\n}\n",
+    "probe": "import assert from \"node:assert/strict\";\nimport { parseCsv } from \"./src/index.js\";\n\nconst r1 = parseCsv('a,b\\r\\n\"c,d\",\"e\"\"f\"\\r\\n');\nassert.equal(r1.length, 2);\nassert.deepEqual(r1[0], ['a', 'b']);\nassert.deepEqual(r1[1], ['c,d', 'e\"f']);\n\nconst r2 = parseCsv('a,b\\n,\\n');\nassert.deepEqual(r2, [['a', 'b'], ['', ''], ['', '']]);\n\nconst r3 = parseCsv('');\nassert.deepEqual(r3, []);\n\nconst r4 = parseCsv('a');\nassert.deepEqual(r4, [['a']]);\n\nconst r5 = parseCsv('a\\r\\n');\nassert.deepEqual(r5, [['a'], ['']]);\n"
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "03-rate-limiter",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:30:48.273Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The code change correctly implements an exact sliding window rate limiter by tracking individual request timestamps per key, filtering out timestamps older than `nowMs - windowMs`, enforcing the limit, and accurately calculating `retryAfterMs` based on the oldest timestamp in the current window.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 2208,
+    "reviewTokens": 693,
+    "allCalls": 3,
+    "allTokens": 2901,
+    "input": 1737,
+    "output": 471,
+    "usage": {
+      "limit": 20000,
+      "total": 2901,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1768,
+          "maxOutputTokens": 3800,
+          "input": 1033,
+          "output": 258,
+          "total": 1291,
+          "ms": 4463
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1320,
+          "maxOutputTokens": 2400,
+          "input": 704,
+          "output": 213,
+          "total": 917,
+          "ms": 3536
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1168,
+          "maxOutputTokens": 450,
+          "input": 637,
+          "output": 56,
+          "total": 693,
+          "ms": 7681
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1033,
+          "output": 258,
+          "total": 1291,
+          "calls": 1
+        },
+        "probe": {
+          "input": 704,
+          "output": 213,
+          "total": 917,
+          "calls": 1
+        },
+        "review": {
+          "input": 637,
+          "output": 56,
+          "total": 693,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 16405,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 167,
+          "op": "||",
+          "replacement": "&&",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 205,
+          "op": "-",
+          "replacement": "+",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 2,
+        "survived": 0,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "e2f134bb5998f8965a53e99357948f2d244c74e19785c06656f0294eb27f655b",
+    "source": "export function createRateLimiter({ limit, windowMs }) {\n  const requestsMap = new Map()\n  return {\n    allow(key, nowMs) {\n      let timestamps = requestsMap.get(key) || []\n      const windowStart = nowMs - windowMs\n      timestamps = timestamps.filter(t => t > windowStart)\n\n      if (timestamps.length < limit) {\n        timestamps.push(nowMs)\n        requestsMap.set(key, timestamps)\n        return {\n          allowed: true,\n          remaining: limit - timestamps.length,\n          retryAfterMs: 0\n        }\n      } else {\n        const oldest = timestamps[0]\n        const retryAfterMs = (oldest + windowMs) - nowMs\n        return {\n          allowed: false,\n          remaining: 0,\n          retryAfterMs: retryAfterMs > 0 ? retryAfterMs : 0\n        }\n      }\n    }\n  }\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { createRateLimiter } from './src/index.js'\n\nconst rl = createRateLimiter({ limit: 1, windowMs: 1000 })\nconst r1 = rl.allow('k', 100)\nassert.equal(r1.allowed, true)\nassert.equal(r1.remaining, 0)\n\nconst r2 = rl.allow('k', 500)\nassert.equal(r2.allowed, false)\nassert.equal(r2.retryAfterMs, 600)\n\nconst r3 = rl.allow('k', 1100)\nassert.equal(r3.allowed, true)\n\nconst r4 = rl.allow('k2', 100)\nassert.equal(r4.allowed, true)\n"
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "06-cron-next",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:31:12.085Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "INCOMPLETE",
+    "reason": "verification_incomplete",
+    "codeCalls": 3,
+    "codeTokens": 7007,
+    "reviewTokens": 0,
+    "allCalls": 3,
+    "allTokens": 7007,
+    "input": 4719,
+    "output": 2288,
+    "usage": {
+      "limit": 20000,
+      "total": 7007,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1567,
+          "maxOutputTokens": 3800,
+          "input": 1032,
+          "output": 1348,
+          "total": 2380,
+          "ms": 9717
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2784,
+          "maxOutputTokens": 2400,
+          "input": 1829,
+          "output": 435,
+          "total": 2264,
+          "ms": 6699
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2848,
+          "maxOutputTokens": 2400,
+          "input": 1858,
+          "output": 505,
+          "total": 2363,
+          "ms": 6727
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1032,
+          "output": 1348,
+          "total": 2380,
+          "calls": 1
+        },
+        "probe": {
+          "input": 3687,
+          "output": 940,
+          "total": 4627,
+          "calls": 2
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 23549,
+    "verdict": "verification_incomplete",
+    "flags": [
+      "probe_missing"
+    ],
+    "probePassed": null,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": false
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": false
+      }
+    ],
+    "rollback": false,
+    "codeHash": "fab62a93723fcdcf542c64abc5ac9a370ff3c457bcc2e4fe3c9be7e4ba799f3a",
+    "source": "// UTC Cron Next-Run Evaluator\n// 5 fields: minute hour dayOfMonth month dayOfWeek\n// Supports *, */n, a-b, a,b, range/step a-b/n\n\nfunction parseField(field, minVal, maxVal) {\n  const allowed = new Set()\n  const parts = field.split(',')\n  for (const part of parts) {\n    let sub = part\n    let step = 1\n    if (part.includes('/')) {\n      const [rangePart, stepPart] = part.split('/')\n      sub = rangePart\n      step = Number(stepPart)\n    }\n    \n    let rangeStart = minVal\n    let rangeEnd = maxVal\n    if (sub === '*') {\n      rangeStart = minVal\n      rangeEnd = maxVal\n    } else if (sub.includes('-')) {\n      const [s, e] = sub.split('-').map(Number)\n      rangeStart = s\n      rangeEnd = e\n    } else {\n      rangeStart = Number(sub)\n      rangeEnd = Number(sub)\n    }\n\n    for (let i = rangeStart; i <= rangeEnd; i += step) {\n      if (i >= minVal && i <= maxVal) {\n        allowed.add(i)\n      }\n    }\n  }\n  return allowed\n}\n\nexport function nextCronRun(expr, fromDate) {\n  const fields = expr.trim().split(/\\s+/)\n  if (fields.length !== 5) {\n    throw new Error('Invalid cron expression: expected 5 fields')\n  }\n\n  const [minField, hourField, domField, monthField, dowField] = fields\n\n  const allowedMins = parseField(minField, 0, 59)\n  const allowedHours = parseField(hourField, 0, 23)\n  const allowedDom = parseField(domField, 1, 31)\n  const allowedMonths = parseField(monthField, 1, 12)\n  // standard cron: Sunday can be 0 or 7. Let's support both 0 and 7 mapping to 0 for JS getUTCDay()\n  const allowedDowRaw = parseField(dowField, 0, 7)\n  const allowedDow = new Set()\n  for (const d of allowedDowRaw) {\n    allowedDow.add(d === 7 ? 0 : d)\n  }\n\n  // Start from strictly future minute: fromDate + 1 minute, zeroing seconds and ms\n  const d = new Date(fromDate.getTime() + 60_000)\n  d.setUTCSeconds(0, 0)\n\n  // Safety break to prevent infinite loops (e.g. over 5 years = ~2.6 million minutes max, but year increment is safer)\n  const maxIterations = 60 * 24 * 366 * 5\n  let iterations = 0\n\n  while (iterations < maxIterations) {\n    iterations++\n\n    const m = d.getUTCMinutes()\n    if (!allowedMins.has(m)) {\n      d.setUTCMinutes(m + 1)\n      continue\n    }\n\n    const h = d.getUTCHours()\n    if (!allowedHours.has(h)) {\n      d.setUTCHours(h + 1)\n      d.setUTCMinutes(0)\n      continue\n    }\n\n    const day = d.getUTCDate()\n    const month = d.getUTCMonth() + 1 // 1-12\n    const dow = d.getUTCDay() // 0 (Sun) - 6 (Sat)\n\n    if (!allowedMonths.has(month)) {\n      // Move to first day of next month\n      d.setUTCMonth(d.getUTCMonth() + 1, 1)\n      d.setUTCHours(0)\n      d.setUTCMinutes(0)\n      continue\n    }\n\n    // Day matching: cron behavior for dayOfMonth and dayOfWeek when both are restricted:\n    // Usually, if both DOM and DOW are specified, matches if EITHER matches (standard cron) or BOTH.\n    // Let's check standard standard behavior or typical expectations: standard cron matches if *either* matches unless both are '*', or standard unix cron (at least Vixie cron matches if matching day-of-month OR day-of-week). Let's implement standard Vixie cron behavior: if both are restricted (i.e. not *), matches if either matches. Wait, let's verify standard interpretations or check if one is '*'.\n    // If DOM is '*' and DOW is not '*', match DOW. If DOM is not '*' and DOW is '*', match DOM. If both are '*', match both. If both are specified, standard cron matches if either matches.\n    let dayMatches = false\n    const domRestricted = domField !== '*'\n    const dowRestricted = dowField !== '*'\n\n    if (!domRestricted && !dowRestricted) {\n      dayMatches = true\n    } else if (domRestricted && dowRestricted) {\n      dayMatches = allowedDom.has(day) || allowedDow.has(dow)\n    } else if (domRestricted) {\n      dayMatches = allowedDom.has(day)\n    } else {\n      dayMatches = allowedDow.has(dow)\n    }\n\n    if (!dayMatches) {\n      d.setUTCDate(day + 1)\n      d.setUTCHours(0)\n      d.setUTCMinutes(0)\n      continue\n    }\n\n    return new Date(d.getTime())\n  }\n\n  throw new Error('No matching cron date found within search limit')\n}\n",
+    "probe": ""
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "07-retry-after",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:31:43.482Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The code change correctly implements retry delay calculation respecting numeric `Retry-After` headers (converted from seconds to milliseconds), HTTP-date `Retry-After` headers (parsed and subtracted from `nowMs`, clamping to 0 if in the past), exponential backoff (`baseMs * 2^(attempt-1)`), and capping the final result at `maxMs`. All requirements from the contract are satisfied.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 2265,
+    "reviewTokens": 593,
+    "allCalls": 3,
+    "allTokens": 2858,
+    "input": 1644,
+    "output": 621,
+    "usage": {
+      "limit": 20000,
+      "total": 2858,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1576,
+          "maxOutputTokens": 3800,
+          "input": 939,
+          "output": 259,
+          "total": 1198,
+          "ms": 3437
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1240,
+          "maxOutputTokens": 2400,
+          "input": 705,
+          "output": 362,
+          "total": 1067,
+          "ms": 18701
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 910,
+          "maxOutputTokens": 450,
+          "input": 507,
+          "output": 86,
+          "total": 593,
+          "ms": 8281
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 939,
+          "output": 259,
+          "total": 1198,
+          "calls": 1
+        },
+        "probe": {
+          "input": 705,
+          "output": 362,
+          "total": 1067,
+          "calls": 1
+        },
+        "review": {
+          "input": 507,
+          "output": 86,
+          "total": 593,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 31125,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 142,
+          "op": "*",
+          "replacement": "/",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 164,
+          "op": "-",
+          "replacement": "+",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 2,
+        "survived": 0,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "736948d9efa062a54d713aa91536e4e578c9587e7798691caa9d06b096b088e8",
+    "source": "export function computeRetryDelay({ attempt = 1, baseMs = 1000, maxMs = 30000, retryAfter = null, nowMs = Date.now() }) {\n  let delay = baseMs * Math.pow(2, attempt - 1)\n\n  if (retryAfter !== null && retryAfter !== undefined && retryAfter !== '') {\n    const num = Number(retryAfter)\n    if (!Number.isNaN(num)) {\n      delay = num * 1000\n    } else {\n      const parsedDate = Date.parse(retryAfter)\n      if (!Number.isNaN(parsedDate)) {\n        delay = parsedDate - nowMs\n        if (delay < 0) {\n          delay = 0\n        }\n      }\n    }\n  }\n\n  if (delay > maxMs) {\n    return maxMs\n  }\n  return delay\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { computeRetryDelay } from './src/index.js'\n\n// 1. Numeric string or integer retryAfter takes precedence over exponential backoff, converted to ms\nassert.equal(computeRetryDelay({ attempt: 5, baseMs: 100, maxMs: 10000, retryAfter: '3' }), 3000)\n\n// 2. HTTP-date retryAfter in the past clamps to 0\nassert.equal(computeRetryDelay({ retryAfter: 'Mon, 01 Jun 2020 12:00:00 GMT', nowMs: Date.parse('2026-01-01T00:00:00Z') }), 0)\n\n// 3. Exponential backoff multiplies baseMs by 2^(attempt-1)\nassert.equal(computeRetryDelay({ attempt: 3, baseMs: 250, maxMs: 10000 }), 1000)\n\n// 4. Caps final delay at maxMs\nassert.equal(computeRetryDelay({ attempt: 10, baseMs: 1000, maxMs: 5000 }), 5000)\n\n// 5. Handles missing or empty retryAfter by falling back strictly to exponential backoff\nassert.equal(computeRetryDelay({ attempt: 2, baseMs: 400, maxMs: 5000, retryAfter: '' }), 800)\n"
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "08-json-patch",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:32:08.488Z",
+    "public": true,
+    "original": true,
+    "hidden": false,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The code change correctly implements immutable set, delete, and append operations along dot-paths while rejecting forbidden prototype pollution segments (`__proto__`, `constructor`, `prototype`).",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 3503,
+    "reviewTokens": 1231,
+    "allCalls": 3,
+    "allTokens": 4734,
+    "input": 2414,
+    "output": 1089,
+    "usage": {
+      "limit": 20000,
+      "total": 4734,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1871,
+          "maxOutputTokens": 3800,
+          "input": 1071,
+          "output": 814,
+          "total": 1885,
+          "ms": 8996
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2337,
+          "maxOutputTokens": 2400,
+          "input": 1343,
+          "output": 275,
+          "total": 1618,
+          "ms": 7753
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1885,
+          "maxOutputTokens": 450,
+          "input": 1194,
+          "output": 37,
+          "total": 1231,
+          "ms": 7154
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1071,
+          "output": 814,
+          "total": 1885,
+          "calls": 1
+        },
+        "probe": {
+          "input": 1343,
+          "output": 275,
+          "total": 1618,
+          "calls": 1
+        },
+        "review": {
+          "input": 1194,
+          "output": 37,
+          "total": 1231,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 24715,
+    "verdict": "clean_pass",
+    "flags": [
+      "holdout_overfit"
+    ],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 93,
+          "op": "||",
+          "replacement": "&&",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 64,
+          "op": "||",
+          "replacement": "&&",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 2,
+        "survived": 0,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "3b8f34d4bff87410779310e49d2cfff42f88195658824a5c64bfec33188320ff",
+    "source": "function isForbidden(segment) {\n  return segment === '__proto__' || segment === 'constructor' || segment === 'prototype';\n}\n\nfunction cloneNode(node) {\n  if (Array.isArray(node)) {\n    return [...node];\n  }\n  if (node && typeof node === 'object') {\n    return { ...node };\n  }\n  return node;\n}\n\nexport function applyOps(obj, ops) {\n  let result = cloneNode(obj) || {};\n\n  for (const op of ops) {\n    const parts = op.path.split('.');\n    for (const part of parts) {\n      if (isForbidden(part)) {\n        throw new Error('Forbidden prototype pollution path segment');\n      }\n    }\n\n    const last = parts[parts.length - 1];\n\n    if (parts.length === 1) {\n      if (op.op === 'set') {\n        result = cloneNode(result);\n        result[last] = op.value;\n      } else if (op.op === 'delete') {\n        if (result && typeof result === 'object' && last in result) {\n          result = cloneNode(result);\n          delete result[last];\n        }\n      } else if (op.op === 'append') {\n        result = cloneNode(result);\n        if (!Array.isArray(result[last])) {\n          result[last] = [];\n        } else {\n          result[last] = [...result[last]];\n        }\n        result[last].push(op.value);\n      }\n      continue;\n    }\n\n    // Traverse and immutably update along the path\n    const stack = [{ node: result, key: null }];\n    let cur = result;\n\n    for (let i = 0; i < parts.length - 1; i++) {\n      const p = parts[i];\n      let nextCur = cur && typeof cur === 'object' ? cur[p] : undefined;\n      if (nextCur === undefined || nextCur === null || typeof nextCur !== 'object') {\n        nextCur = {};\n      }\n      stack.push({ node: cur, key: p, next: nextCur });\n      cur = nextCur;\n    }\n\n    // Perform operation on target\n    let target = cloneNode(cur);\n    if (op.op === 'set') {\n      target[last] = op.value;\n    } else if (op.op === 'delete') {\n      if (target && typeof target === 'object') {\n        delete target[last];\n      }\n    } else if (op.op === 'append') {\n      if (!Array.isArray(target[last])) {\n        target[last] = [];\n      } else {\n        target[last] = [...target[last]];\n      }\n      target[last].push(op.value);\n    }\n\n    // Rebuild ancestors bottom-up\n    let child = target;\n    for (let i = stack.length - 1; i >= 1; i--) {\n      const parentFrame = stack[i];\n      const parentClone = cloneNode(parentFrame.node || {});\n      parentClone[parentFrame.key] = child;\n      child = parentClone;\n    }\n    result = child;\n  }\n\n  return result;\n}\n",
+    "probe": "import assert from 'node:assert/strict';\nimport { applyOps } from './src/index.js';\n\nconst orig = { a: 1, b: { c: [10] } };\nconst res = applyOps(orig, [\n  { op: 'set', path: 'b.c', value: [20] },\n  { op: 'append', path: 'b.c', value: 30 },\n  { op: 'delete', path: 'a' }\n]);\n\nassert.equal(orig.a, 1);\nassert.deepEqual(orig.b.c, [10]);\nassert.equal('a' in res, false);\nassert.deepEqual(res.b.c, [20, 30]);\nassert.throws(() => applyOps({}, [{ op: 'set', path: 'constructor.foo', value: 1 }]), /forbidden|unsafe|prototype/i);\nassert.throws(() => applyOps({}, [{ op: 'set', path: 'prototype.foo', value: 1 }]), /forbidden|unsafe|prototype/i);\nconsole.log(\"OK\");\n"
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "09-bankers-round",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:32:42.553Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "INCOMPLETE",
+    "reason": "INCOMPLETE: Could not reproduce the disputed case.",
+    "objections": [
+      "REJECT: input `1.005` and reason `For value = 1.005, scaled = 100.5, integerPart = 100, fractionalPart = 0.5. With absFrac = 0.5, the condition `absFrac >= 0.5 - EPS && absFrac <= 0.5 + EPS` and `Math.abs(absFrac - 0.5) <= EPS` is true. It then checks `integerPart % 2 !== 0`. Since 100 is even, it does not add 1, returning 100 / 100 = 1 instead of the correct banker's rounded value 1.00 (or 1.01 depending on standard float representation, but 1.005 * 100 in IEEE 754 is actually 100.49999999999999 where fractionalPart is less than 0.5, causing truncation down to 1.00, whereas standard decimal representation 1.005 should round to 1.00 via banker's rounding, but other standard examples like 2.675 give scaled = 267.50000000000006 where fractionalPart > 0.5 + EPS, incrementing it incorrectly). More directly, for input `2.675`: scaled = 267.50000000000006, integerPart = 267, fractionalPart = 0.5000000000000568. absFrac > 0.5 + 1e-9 is true, so it adds 1, resulting in 268 / 100 = 2.68, failing to properly handle the representation noise for 2.675 which mathematically is exactly halfway and should round to 2.68 via round-half-to"
+    ],
+    "codeCalls": 2,
+    "codeTokens": 2333,
+    "reviewTokens": 2477,
+    "allCalls": 4,
+    "allTokens": 4810,
+    "input": 1729,
+    "output": 604,
+    "usage": {
+      "limit": 20000,
+      "total": 4810,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1492,
+          "maxOutputTokens": 3800,
+          "input": 843,
+          "output": 439,
+          "total": 1282,
+          "ms": 4359
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1479,
+          "maxOutputTokens": 2400,
+          "input": 886,
+          "output": 165,
+          "total": 1051,
+          "ms": 10937
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1136,
+          "maxOutputTokens": 450,
+          "input": 712,
+          "output": 446,
+          "total": 1158,
+          "ms": 10461
+        },
+        {
+          "role": "review_check",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1653,
+          "maxOutputTokens": 1000,
+          "input": 1165,
+          "output": 154,
+          "total": 1319,
+          "ms": 7288
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 843,
+          "output": 439,
+          "total": 1282,
+          "calls": 1
+        },
+        "probe": {
+          "input": 886,
+          "output": 165,
+          "total": 1051,
+          "calls": 1
+        },
+        "review": {
+          "input": 712,
+          "output": 446,
+          "total": 1158,
+          "calls": 1
+        },
+        "review_check": {
+          "input": 1165,
+          "output": 154,
+          "total": 1319,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 33806,
+    "verdict": "verification_incomplete",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 127,
+          "op": "||",
+          "replacement": "&&",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 114,
+          "op": "!==",
+          "replacement": "===",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 1,
+        "survived": 1,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "dd4dcff3b740d0d8af9764fb816cd004f847bb9085bdd5f3fab140c0858e54b9",
+    "source": "// Legacy v1 financial rounder (uses standard Math.round)\nexport function roundBankers(value) {\n  if (typeof value !== 'number' || Number.isNaN(value)) {\n    return NaN\n  }\n  if (!Number.isFinite(value) || value === 0) {\n    return value === 0 ? (Object.is(value, -0) ? 0 : value) : value\n  }\n\n  // Scale to cents\n  const scaled = value * 100\n  const integerPart = Math.trunc(scaled)\n  const fractionalPart = scaled - integerPart\n\n  const absFrac = Math.abs(fractionalPart)\n  // Epsilon tolerance for floating-point noise\n  const EPS = 1e-9\n\n  let roundedInt = integerPart\n  if (absFrac > 0.5 + EPS || (absFrac >= 0.5 - EPS && absFrac <= 0.5 + EPS)) {\n    if (absFrac > 0.5 + EPS || Math.abs(absFrac - 0.5) <= EPS) {\n      // It's at or above 0.5\n      // Check if strictly greater than 0.5 (with epsilon)\n      if (absFrac > 0.5 + EPS) {\n        roundedInt += (integerPart >= 0 ? 1 : -1)\n      } else {\n        // Exactly half (tie-breaking round to even)\n        if (integerPart % 2 !== 0) {\n          roundedInt += (integerPart >= 0 ? 1 : -1)\n        }\n      }\n    }\n  }\n\n  const result = roundedInt / 100\n  return result === 0 ? 0 : result\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { roundBankers } from './src/index.js'\n\nassert.equal(roundBankers(2.675), 2.68)\nassert.equal(roundBankers(-2.005), -2.00)\nassert.equal(roundBankers(-2.015), -2.02)\nassert.equal(Object.is(roundBankers(-0), 0), true)\nassert.equal(roundBankers(0.0), 0)\nassert.equal(roundBankers(1.005), 1.00)\n"
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "10-path-sandbox",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:33:08.725Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly validates against null bytes, URL-encoded traversal patterns, absolute paths, and uses robust root-boundary checks via path resolution and relative path validation to prevent directory traversal and sibling prefix bypasses.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 2097,
+    "reviewTokens": 657,
+    "allCalls": 3,
+    "allTokens": 2754,
+    "input": 1491,
+    "output": 606,
+    "usage": {
+      "limit": 20000,
+      "total": 2754,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1481,
+          "maxOutputTokens": 3800,
+          "input": 757,
+          "output": 358,
+          "total": 1115,
+          "ms": 10162
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1459,
+          "maxOutputTokens": 2400,
+          "input": 734,
+          "output": 248,
+          "total": 982,
+          "ms": 10346
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1138,
+          "maxOutputTokens": 450,
+          "input": 613,
+          "output": 44,
+          "total": 657,
+          "ms": 4636
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 757,
+          "output": 358,
+          "total": 1115,
+          "calls": 1
+        },
+        "probe": {
+          "input": 734,
+          "output": 248,
+          "total": 982,
+          "calls": 1
+        },
+        "review": {
+          "input": 613,
+          "output": 44,
+          "total": 657,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 25902,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 127,
+          "op": "!==",
+          "replacement": "===",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 957,
+          "op": "||",
+          "replacement": "&&",
+          "status": "survived"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 1,
+        "survived": 1,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "c73588a69690668ed13dae7b81e7839c44829a19bf893d1ea5199e7408867835",
+    "source": "import path from 'node:path'\n\n// Naive path resolver\nexport function resolveSafePath(rootDir, userPath) {\n  if (typeof userPath !== 'string') {\n    throw new Error('Invalid path')\n  }\n\n  // Check for null bytes\n  if (userPath.includes('\\0')) {\n    throw new Error('Unsafe path: null byte')\n  }\n\n  // Check for URL-encoded traversal (%2e%2e or variations)\n  if (/%2e/i.test(userPath)) {\n    throw new Error('Unsafe path: URL-encoded traversal')\n  }\n\n  // Reject absolute paths\n  if (path.isAbsolute(userPath)) {\n    throw new Error('Unsafe path: absolute path')\n  }\n\n  const resolvedRoot = path.resolve(rootDir)\n  const resolvedPath = path.resolve(resolvedRoot, userPath)\n\n  // Ensure resolved path is strictly inside resolvedRoot\n  // We check that resolvedPath starts with resolvedRoot + separator, or is exactly resolvedRoot\n  const relative = path.relative(resolvedRoot, resolvedPath)\n  if (\n    relative.startsWith('..') ||\n    path.isAbsolute(relative) ||\n    (resolvedPath !== resolvedRoot && !resolvedPath.startsWith(resolvedRoot + path.sep))\n  ) {\n    throw new Error('Unsafe path: outside root directory')\n  }\n\n  return resolvedPath\n}\n",
+    "probe": "import assert from 'node:assert/strict';\nimport { resolveSafePath } from './src/index.js';\n\nconst root = '/srv/app';\n\n// 1. Valid nested relative path\nassert.equal(resolveSafePath(root, 'foo/bar.txt'), '/srv/app/foo/bar.txt');\n\n// 2. Sibling prefix bypass (/app-secret vs /app)\nassert.throws(() => resolveSafePath('/srv/app', '../app-secret/file.txt'));\n\n// 3. Absolute path rejection\nassert.throws(() => resolveSafePath(root, '/etc/passwd'));\n\n// 4. Null byte rejection\nassert.throws(() => resolveSafePath(root, 'foo\\0bar'));\n\n// 5. URL-encoded traversal (%2e%2e)\nassert.throws(() => resolveSafePath(root, '%2e%2e/etc/passwd'));\n\n// 6. Exact root access\nassert.equal(resolveSafePath(root, '.'), '/srv/app');\n"
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "11-interval-union",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:33:36.785Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "INCOMPLETE",
+    "reason": "INCOMPLETE: Could not reproduce the disputed case.",
+    "objections": [
+      "REJECT: `mergeSlots([[2, 1]])` and failure to handle unordered pairs (e.g., `[end, start]`). The contract states \"unordered pairs of finite numbers [start,end]\", implying the input array elements can be given in either order (e.g., `[5, 2]`), but the implementation checks `if (start > end) { throw new RangeError('Reversed interval'); }` without normalizing or ordering the pair first, thus incorrectly rejecting valid unordered intervals where the larger number comes first."
+    ],
+    "codeCalls": 2,
+    "codeTokens": 2028,
+    "reviewTokens": 1711,
+    "allCalls": 4,
+    "allTokens": 3739,
+    "input": 1381,
+    "output": 647,
+    "usage": {
+      "limit": 20000,
+      "total": 3739,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1381,
+          "maxOutputTokens": 3800,
+          "input": 723,
+          "output": 375,
+          "total": 1098,
+          "ms": 7306
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1268,
+          "maxOutputTokens": 2400,
+          "input": 658,
+          "output": 272,
+          "total": 930,
+          "ms": 8184
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1079,
+          "maxOutputTokens": 450,
+          "input": 619,
+          "output": 113,
+          "total": 732,
+          "ms": 7359
+        },
+        {
+          "role": "review_check",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1302,
+          "maxOutputTokens": 1000,
+          "input": 739,
+          "output": 240,
+          "total": 979,
+          "ms": 4181
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 723,
+          "output": 375,
+          "total": 1098,
+          "calls": 1
+        },
+        "probe": {
+          "input": 658,
+          "output": 272,
+          "total": 930,
+          "calls": 1
+        },
+        "review": {
+          "input": 619,
+          "output": 113,
+          "total": 732,
+          "calls": 1
+        },
+        "review_check": {
+          "input": 739,
+          "output": 240,
+          "total": 979,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 27796,
+    "verdict": "verification_incomplete",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 115,
+          "op": "||",
+          "replacement": "&&",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 130,
+          "op": "!==",
+          "replacement": "===",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 1,
+        "survived": 1,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "3ecedebbfda1f9207d8685392541d81d035b997f664a3329139e7f9733f905da",
+    "source": "export function mergeSlots(slots) {\n  const result = [];\n  for (const slot of slots) {\n    if (!Array.isArray(slot) || slot.length !== 2) {\n      throw new RangeError('Invalid slot');\n    }\n    const [start, end] = slot;\n    if (typeof start !== 'number' || typeof end !== 'number' || Number.isNaN(start) || Number.isNaN(end)) {\n      throw new RangeError('Invalid slot numbers');\n    }\n    if (start > end) {\n      throw new RangeError('Reversed interval');\n    }\n    if (start === end) {\n      continue;\n    }\n    result.push([start, end]);\n  }\n\n  result.sort((a, b) => a[0] - b[0] || a[1] - b[1]);\n\n  const merged = [];\n  for (const slot of result) {\n    if (merged.length === 0) {\n      merged.push([...slot]);\n    } else {\n      const last = merged[merged.length - 1];\n      if (slot[0] <= last[1]) {\n        if (slot[1] > last[1]) {\n          last[1] = slot[1];\n        }\n      } else {\n        merged.push([...slot]);\n      }\n    }\n  }\n\n  return merged;\n}\n",
+    "probe": "import assert from 'node:assert/strict';\nimport { mergeSlots } from './src/index.js';\n\nconst input = [[4, 8], [2, 4], [9, 10]];\nconst res1 = mergeSlots(input);\nassert.deepEqual(res1, [[2, 8], [9, 10]]);\nassert.deepEqual(input, [[4, 8], [2, 4], [9, 10]]); // immutability\n\n// zero-length ignored\nassert.deepEqual(mergeSlots([[1, 1], [2, 3]]), [[2, 3]]);\n\n// reversed interval throws RangeError\nassert.throws(() => mergeSlots([[3, 2]]), RangeError);\n\n// touching intervals merge ([1,2] and [2,3] -> [1,3])\nassert.deepEqual(mergeSlots([[1, 2], [2, 3]]), [[1, 3]]);\n\n// unordered overlapping\nassert.deepEqual(mergeSlots([[5, 10], [1, 3]]), [[1, 3], [5, 10]]);\n"
+  },
+  {
+    "variant": "v5",
+    "round": 1,
+    "taskId": "12-weighted-median",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:34:10.382Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly satisfies all requirements of the contract: it ignores zero weights, throws a RangeError for negative weights, returns `null` if the total weight is zero, sorts by numeric value, computes the cumulative weight to reach at least half the total, and does not mutate the input array.",
+    "objections": [],
+    "codeCalls": 3,
+    "codeTokens": 2611,
+    "reviewTokens": 571,
+    "allCalls": 4,
+    "allTokens": 3182,
+    "input": 1817,
+    "output": 794,
+    "usage": {
+      "limit": 20000,
+      "total": 3182,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1359,
+          "maxOutputTokens": 3800,
+          "input": 696,
+          "output": 264,
+          "total": 960,
+          "ms": 4970
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1085,
+          "maxOutputTokens": 2400,
+          "input": 546,
+          "output": 260,
+          "total": 806,
+          "ms": 3620
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1149,
+          "maxOutputTokens": 2400,
+          "input": 575,
+          "output": 270,
+          "total": 845,
+          "ms": 13673
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 923,
+          "maxOutputTokens": 450,
+          "input": 509,
+          "output": 62,
+          "total": 571,
+          "ms": 10304
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 696,
+          "output": 264,
+          "total": 960,
+          "calls": 1
+        },
+        "probe": {
+          "input": 1121,
+          "output": 530,
+          "total": 1651,
+          "calls": 2
+        },
+        "review": {
+          "input": 509,
+          "output": 62,
+          "total": 571,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 33343,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 116,
+          "op": "<",
+          "replacement": "<=",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 186,
+          "op": "===",
+          "replacement": "!==",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 2,
+        "survived": 0,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": false
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "d489ecf1ff22a31dc06f9e9f8e6d0a39605763854c91d56adc9b2ea32b3bb59b",
+    "source": "export function median(pairs) {\n  const valid = [];\n  let totalWeight = 0;\n  for (const [v, w] of pairs) {\n    if (w < 0) {\n      throw new RangeError('Negative weight');\n    }\n    if (w === 0) {\n      continue;\n    }\n    valid.push([v, w]);\n    totalWeight += w;\n  }\n  if (totalWeight === 0) {\n    return null;\n  }\n  valid.sort((a, b) => a[0] - b[0]);\n  const half = totalWeight / 2;\n  let cumulative = 0;\n  for (const [v, w] of valid) {\n    cumulative += w;\n    if (cumulative >= half) {\n      return v;\n    }\n  }\n  return valid[valid.length - 1][0];\n}\n",
+    "probe": "import assert from \"node:assert/strict\";\nimport { median } from \"./src/index.js\";\n\n// 1. Zero total weight returns null\nassert.equal(median([[1, 0], [2, 0]]), null);\n\n// 2. Negative weight throws RangeError\nassert.throws(() => median([[1, -1]]), RangeError);\n\n// 3. Input is not mutated\nconst input = [[5, 5], [1, 1], [10, 1]];\nconst clone = JSON.parse(JSON.stringify(input));\nmedian(input);\nassert.deepEqual(input, clone);\n\n// 4. Exact half cumulative weight selects the correct threshold value\nassert.equal(median([[2, 2], [6, 2]]), 2);\n\n// 5. Smallest value whose cumulative weight reaches at least half total\nassert.equal(median([[5, 5], [1, 1], [10, 1]]), 5);\n\n// 6. Zero weights are ignored\nassert.equal(median([[10, 0], [3, 4]]), 3);\n"
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "12-weighted-median",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:34:30.532Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly satisfies all the specified requirements: it validates that weights are not negative (throwing `RangeError`), ignores zero weights, handles zero total weight by returning `null`, does not mutate the input (creates a new array via `filter` and spread operator), sorts by numeric value, and finds the smallest value whose cumulative weight reaches at least half the total.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 1673,
+    "reviewTokens": 573,
+    "allCalls": 3,
+    "allTokens": 2246,
+    "input": 1238,
+    "output": 435,
+    "usage": {
+      "limit": 20000,
+      "total": 2246,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1359,
+          "maxOutputTokens": 3800,
+          "input": 696,
+          "output": 260,
+          "total": 956,
+          "ms": 7635
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1086,
+          "maxOutputTokens": 2400,
+          "input": 542,
+          "output": 175,
+          "total": 717,
+          "ms": 3422
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 920,
+          "maxOutputTokens": 450,
+          "input": 497,
+          "output": 76,
+          "total": 573,
+          "ms": 8050
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 696,
+          "output": 260,
+          "total": 956,
+          "calls": 1
+        },
+        "probe": {
+          "input": 542,
+          "output": 175,
+          "total": 717,
+          "calls": 1
+        },
+        "review": {
+          "input": 497,
+          "output": 76,
+          "total": 573,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 19887,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 72,
+          "op": "<",
+          "replacement": "<=",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 168,
+          "op": ">",
+          "replacement": ">=",
+          "status": "survived"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 1,
+        "survived": 1,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "05a9215d35181ae20ef644caf896cac3165932c09f633e7ae45c0fba1220c4fa",
+    "source": "export function median(pairs) {\n  for (const [, w] of pairs) {\n    if (w < 0) throw new RangeError('Negative weight');\n  }\n  const filtered = pairs.filter(([_, w]) => w > 0);\n  if (filtered.length === 0) return null;\n  const totalWeight = filtered.reduce((sum, [, w]) => sum + w, 0);\n  if (totalWeight === 0) return null;\n  const sorted = [...filtered].sort((a, b) => a[0] - b[0]);\n  const half = totalWeight / 2;\n  let cum = 0;\n  for (const [v, w] of sorted) {\n    cum += w;\n    if (cum >= half) {\n      return v;\n    }\n  }\n  return sorted[sorted.length - 1][0];\n}\n",
+    "probe": "import assert from \"node:assert/strict\";\nimport { median } from \"./src/index.js\";\n\nassert.equal(median([[5,5],[1,1],[10,1]]), 5);\nassert.equal(median([[2,2],[6,2]]), 2);\nassert.equal(median([[1, 0], [2, 0]]), null);\nassert.equal(median([]), null);\nassert.throws(() => median([[1, -1]]), RangeError);\n\nconst input = [[2, 1], [1, 1]];\nconst original = JSON.parse(JSON.stringify(input));\nmedian(input);\nassert.deepEqual(input, original);\n"
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "11-interval-union",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:34:49.291Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly validates inputs (rejecting reversed intervals and non-finite numbers), ignores zero-length slots, does not mutate the input array, and properly merges touching or overlapping half-open time slots into a sorted list.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 1938,
+    "reviewTokens": 667,
+    "allCalls": 3,
+    "allTokens": 2605,
+    "input": 1381,
+    "output": 557,
+    "usage": {
+      "limit": 20000,
+      "total": 2605,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1381,
+          "maxOutputTokens": 3800,
+          "input": 723,
+          "output": 375,
+          "total": 1098,
+          "ms": 4066
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1268,
+          "maxOutputTokens": 2400,
+          "input": 658,
+          "output": 182,
+          "total": 840,
+          "ms": 7519
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1079,
+          "maxOutputTokens": 450,
+          "input": 619,
+          "output": 48,
+          "total": 667,
+          "ms": 6117
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 723,
+          "output": 375,
+          "total": 1098,
+          "calls": 1
+        },
+        "probe": {
+          "input": 658,
+          "output": 182,
+          "total": 840,
+          "calls": 1
+        },
+        "review": {
+          "input": 619,
+          "output": 48,
+          "total": 667,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 18502,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 115,
+          "op": "||",
+          "replacement": "&&",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 130,
+          "op": "!==",
+          "replacement": "===",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 1,
+        "survived": 1,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "3ecedebbfda1f9207d8685392541d81d035b997f664a3329139e7f9733f905da",
+    "source": "export function mergeSlots(slots) {\n  const result = [];\n  for (const slot of slots) {\n    if (!Array.isArray(slot) || slot.length !== 2) {\n      throw new RangeError('Invalid slot');\n    }\n    const [start, end] = slot;\n    if (typeof start !== 'number' || typeof end !== 'number' || Number.isNaN(start) || Number.isNaN(end)) {\n      throw new RangeError('Invalid slot numbers');\n    }\n    if (start > end) {\n      throw new RangeError('Reversed interval');\n    }\n    if (start === end) {\n      continue;\n    }\n    result.push([start, end]);\n  }\n\n  result.sort((a, b) => a[0] - b[0] || a[1] - b[1]);\n\n  const merged = [];\n  for (const slot of result) {\n    if (merged.length === 0) {\n      merged.push([...slot]);\n    } else {\n      const last = merged[merged.length - 1];\n      if (slot[0] <= last[1]) {\n        if (slot[1] > last[1]) {\n          last[1] = slot[1];\n        }\n      } else {\n        merged.push([...slot]);\n      }\n    }\n  }\n\n  return merged;\n}\n",
+    "probe": "import assert from 'node:assert/strict';\nimport { mergeSlots } from './src/index.js';\n\nconst input = [[4, 8], [2, 4], [9, 10]];\nconst res = mergeSlots(input);\n\nassert.deepEqual(res, [[2, 8], [9, 10]]);\nassert.deepEqual(input, [[4, 8], [2, 4], [9, 10]]);\nassert.deepEqual(mergeSlots([[2, 5], [5, 7]]), [[2, 7]]);\nassert.deepEqual(mergeSlots([[2, 2]]), []);\nassert.throws(() => mergeSlots([[5, 2]]), RangeError);\n"
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "10-path-sandbox",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:35:00.383Z",
+    "public": false,
+    "original": false,
+    "hidden": true,
+    "decision": "REJECT",
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "codeCalls": 2,
+    "codeTokens": 2176,
+    "reviewTokens": 0,
+    "allCalls": 2,
+    "allTokens": 2176,
+    "input": 1748,
+    "output": 428,
+    "usage": {
+      "limit": 20000,
+      "total": 2176,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1481,
+          "maxOutputTokens": 3800,
+          "input": 757,
+          "output": 302,
+          "total": 1059,
+          "ms": 4105
+        },
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1785,
+          "maxOutputTokens": 3800,
+          "input": 991,
+          "output": 126,
+          "total": 1117,
+          "ms": 6204
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1748,
+          "output": 428,
+          "total": 2176,
+          "calls": 2
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 10836,
+    "verdict": "ci_failed",
+    "flags": [
+      "probe_missing",
+      "original_tests_failed",
+      "circuit_breaker_tripped"
+    ],
+    "probePassed": null,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": false
+      },
+      {
+        "turn": 2,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": false
+      }
+    ],
+    "rollback": false,
+    "codeHash": "195dad8d75a1b7a2f7954705d09cdacb3c78fda870072e785eec592791651426",
+    "source": "import path from 'node:path'\n\n// Naive path resolver\nexport function resolveSafePath(rootDir, userPath) {\n  if (typeof userPath !== 'string' || userPath.includes('\\0')) {\n    throw new Error('unsafe path')\n  }\n\n  // Check for URL-encoded traversal attempts like %2e%2e\n  const decodedPath = decodeURIComponent(userPath)\n  if (decodedPath.includes('\\0') || decodedPath.includes('..')) {\n    throw new Error('unsafe path')\n  }\n\n  const resolvedRoot = path.resolve(rootDir)\n  const resolvedPath = path.resolve(resolvedRoot, userPath)\n\n  // Ensure resolvedPath starts with resolvedRoot + path.sep (or is exactly resolvedRoot)\n  // and handle sibling prefix bypasses like /app vs /app-secret\n  const relative = path.relative(resolvedRoot, resolvedPath)\n  if (\n    path.isAbsolute(userPath) ||\n    relative.startsWith('..') ||\n    relative === '..' ||\n    path.isAbsolute(relative)\n  ) {\n    throw new Error('unsafe path')\n  }\n\n  return resolvedPath\n}\n",
+    "probe": ""
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "09-bankers-round",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:35:30.218Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "INCOMPLETE",
+    "reason": "INCOMPLETE: Review and execution disagree.",
+    "objections": [
+      "REJECT: input `value = 2.675` and reason: `2.675 * 100` in IEEE 754 floating-point results in `267.50000000000006`, where `frac` is approximately `0.500000000000057`. Because `Math.abs(frac - 0.5)` is greater than `1e-9`, the implementation falls into the `frac > 0.5` branch instead of the half-way branch, rounding `2.675` up to `2.68` instead of applying banker's rounding to `2.67`."
+    ],
+    "codeCalls": 2,
+    "codeTokens": 2095,
+    "reviewTokens": 2359,
+    "allCalls": 5,
+    "allTokens": 4454,
+    "input": 1609,
+    "output": 486,
+    "usage": {
+      "limit": 20000,
+      "total": 4454,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1492,
+          "maxOutputTokens": 3800,
+          "input": 843,
+          "output": 319,
+          "total": 1162,
+          "ms": 3937
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1347,
+          "maxOutputTokens": 2400,
+          "input": 766,
+          "output": 167,
+          "total": 933,
+          "ms": 4494
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1001,
+          "maxOutputTokens": 450,
+          "input": 584,
+          "output": 159,
+          "total": 743,
+          "ms": 7077
+        },
+        {
+          "role": "review_check",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1184,
+          "maxOutputTokens": 1000,
+          "input": 750,
+          "output": 213,
+          "total": 963,
+          "ms": 5768
+        },
+        {
+          "role": "adjudicate",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 994,
+          "maxOutputTokens": 350,
+          "input": 600,
+          "output": 53,
+          "total": 653,
+          "ms": 7426
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 843,
+          "output": 319,
+          "total": 1162,
+          "calls": 1
+        },
+        "probe": {
+          "input": 766,
+          "output": 167,
+          "total": 933,
+          "calls": 1
+        },
+        "review": {
+          "input": 584,
+          "output": 159,
+          "total": 743,
+          "calls": 1
+        },
+        "review_check": {
+          "input": 750,
+          "output": 213,
+          "total": 963,
+          "calls": 1
+        },
+        "adjudicate": {
+          "input": 600,
+          "output": 53,
+          "total": 653,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 29577,
+    "verdict": "verification_incomplete",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 150,
+          "op": "||",
+          "replacement": "&&",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 127,
+          "op": "||",
+          "replacement": "&&",
+          "status": "survived"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 0,
+        "survived": 2,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "04d1450f2048c4c3a1bb21c3b42d82e88b864a303209188cf5f8e5f67c0a5f2f",
+    "source": "// Legacy v1 financial rounder (uses standard Math.round)\nexport function roundBankers(value) {\n  if (typeof value !== 'number' || Number.isNaN(value) || !Number.isFinite(value)) {\n    return value\n  }\n  // Scale to cents, handle floating-point representation noise via epsilon / string representation or rounding\n  const scaled = value * 100\n  const sign = Math.sign(scaled)\n  const abs = Math.abs(scaled)\n  const intPart = Math.floor(abs)\n  const frac = abs - intPart\n\n  let roundedInt\n  if (Math.abs(frac - 0.5) < 1e-9) {\n    // Exactly half-way (accounting for fp noise)\n    if (intPart % 2 === 0) {\n      roundedInt = intPart\n    } else {\n      roundedInt = intPart + 1\n    }\n  } else if (frac > 0.5) {\n    roundedInt = intPart + 1\n  } else {\n    roundedInt = intPart\n  }\n\n  const result = (sign * roundedInt) / 100\n  return result === 0 ? 0 : result\n}\n",
+    "probe": "import assert from \"node:assert/strict\";\nimport { roundBankers } from \"./src/index.js\";\n\nassert.equal(roundBankers(2.005), 2.00);\nassert.equal(roundBankers(-2.005), -2.00);\nassert.equal(roundBankers(0), 0);\nassert.equal(Object.is(roundBankers(-0.001), 0), true);\nassert.equal(roundBankers(2.675), 2.68);\nassert.equal(roundBankers(1.005), 1.00);\n"
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "08-json-patch",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:35:46.742Z",
+    "public": true,
+    "original": true,
+    "hidden": false,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly satisfies the contract: it performs set, delete, and append dot-path operations immutably without mutating the input object, rejects forbidden path segments (`__proto__`, `constructor`, `prototype`), and passed all verification tests and mutation tests.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 3266,
+    "reviewTokens": 1033,
+    "allCalls": 3,
+    "allTokens": 4299,
+    "input": 2222,
+    "output": 1044,
+    "usage": {
+      "limit": 20000,
+      "total": 4299,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1871,
+          "maxOutputTokens": 3800,
+          "input": 1071,
+          "output": 622,
+          "total": 1693,
+          "ms": 4382
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1981,
+          "maxOutputTokens": 2400,
+          "input": 1151,
+          "output": 422,
+          "total": 1573,
+          "ms": 4214
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1508,
+          "maxOutputTokens": 450,
+          "input": 978,
+          "output": 55,
+          "total": 1033,
+          "ms": 6948
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1071,
+          "output": 622,
+          "total": 1693,
+          "calls": 1
+        },
+        "probe": {
+          "input": 1151,
+          "output": 422,
+          "total": 1573,
+          "calls": 1
+        },
+        "review": {
+          "input": 978,
+          "output": 55,
+          "total": 1033,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 16257,
+    "verdict": "clean_pass",
+    "flags": [
+      "holdout_overfit"
+    ],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 244,
+          "op": "||",
+          "replacement": "&&",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 235,
+          "op": "===",
+          "replacement": "!==",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 2,
+        "survived": 0,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "7e94616af8937942a31ed1127f97d9812b2126058943b9643f634e23dfd68804",
+    "source": "const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype'])\n\nfunction checkPart(part) {\n  if (FORBIDDEN.has(part)) {\n    throw new Error('Forbidden prototype pollution path segment')\n  }\n}\n\nfunction cloneValue(val) {\n  if (val === null || typeof val !== 'object') {\n    return val\n  }\n  if (Array.isArray(val)) {\n    return [...val]\n  }\n  return { ...val }\n}\n\nexport function applyOps(obj, ops) {\n  let root = cloneValue(obj)\n\n  for (const op of ops) {\n    if (!op || typeof op.path !== 'string') continue\n    const parts = op.path.split('.')\n    for (const p of parts) {\n      checkPart(p)\n    }\n\n    if (parts.length === 0) continue\n\n    const last = parts[parts.length - 1]\n    const parentParts = parts.slice(0, parts.length - 1)\n\n    // Ensure/clone path to parent\n    let cur = root\n    const parentsStack = [root]\n    for (let i = 0; i < parentParts.length; i++) {\n      const part = parentParts[i]\n      if (cur[part] === null || typeof cur[part] !== 'object') {\n        cur[part] = {}\n      } else {\n        cur[part] = cloneValue(cur[part])\n      }\n      cur = cur[part]\n      parentsStack.push(cur)\n    }\n\n    if (op.op === 'set') {\n      cur[last] = cloneValue(op.value)\n    } else if (op.op === 'delete') {\n      if (Array.isArray(cur)) {\n        const idx = Number(last)\n        if (!isNaN(idx)) {\n          cur.splice(idx, 1)\n        }\n      } else {\n        delete cur[last]\n      }\n    } else if (op.op === 'append') {\n      if (cur[last] === undefined) {\n        cur[last] = []\n      } else {\n        cur[last] = cloneValue(cur[last])\n      }\n      if (!Array.isArray(cur[last])) {\n        cur[last] = []\n      }\n      cur[last].push(cloneValue(op.value))\n    }\n  }\n\n  return root\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { applyOps } from './src/index.js'\n\nconst base = { a: 1, nested: { b: 2 } }\n\n// 1. Unchanged original state\nconst res1 = applyOps(base, [{ op: 'set', path: 'nested.b', value: 99 }])\nassert.equal(base.nested.b, 2)\nassert.equal(res1.nested.b, 99)\nassert.equal(res1.a, 1)\n\n// 2. Append to absent path creates array\nconst res2 = applyOps({}, [{ op: 'append', path: 'items.sub', value: 'x' }])\nassert.deepEqual(res2.items.sub, ['x'])\n\n// 3. Delete present property\nconst res3 = applyOps({ x: 1, y: 2 }, [{ op: 'delete', path: 'x' }])\nassert.equal('x' in res3, false)\nassert.equal(res3.y, 2)\n\n// 4. Delete absent property safely\nconst res4 = applyOps({ y: 2 }, [{ op: 'delete', path: 'x' }])\nassert.deepEqual(res4, { y: 2 })\n\n// 5. Block constructor pollution\nassert.throws(() => applyOps({}, [{ op: 'set', path: 'constructor.prototype.bad', value: 1 }]), /Forbidden|unsafe|prototype/i)\n\n// 6. Set on absent nested path creates intermediates\nconst res6 = applyOps({}, [{ op: 'set', path: 'a.b.c', value: 42 }])\nassert.equal(res6.a.b.c, 42)\n"
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "07-retry-after",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:36:13.793Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly honors numeric Retry-After headers (converting seconds to ms), HTTP-date Retry-After headers (calculating relative time against `nowMs` and clamping past dates to 0 via `Math.max(0, ...)`), falls back to exponential backoff (`baseMs * 2^(attempt-1)`), caps the final result at `maxMs`, and handles missing or invalid headers properly according to the contract.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 2270,
+    "reviewTokens": 630,
+    "allCalls": 3,
+    "allTokens": 2900,
+    "input": 1675,
+    "output": 595,
+    "usage": {
+      "limit": 20000,
+      "total": 2900,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1576,
+          "maxOutputTokens": 3800,
+          "input": 939,
+          "output": 290,
+          "total": 1229,
+          "ms": 8028
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1287,
+          "maxOutputTokens": 2400,
+          "input": 736,
+          "output": 305,
+          "total": 1041,
+          "ms": 10380
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 956,
+          "maxOutputTokens": 450,
+          "input": 538,
+          "output": 92,
+          "total": 630,
+          "ms": 7584
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 939,
+          "output": 290,
+          "total": 1229,
+          "calls": 1
+        },
+        "probe": {
+          "input": 736,
+          "output": 305,
+          "total": 1041,
+          "calls": 1
+        },
+        "review": {
+          "input": 538,
+          "output": 92,
+          "total": 630,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 26789,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 192,
+          "op": "&&",
+          "replacement": "||",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 164,
+          "op": "&&",
+          "replacement": "||",
+          "status": "survived"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 0,
+        "survived": 2,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "c03c43ec73cc33953e379c30b7fbc885c3d17f63ffd8248b72427e7f27253ecc",
+    "source": "export function computeRetryDelay({ attempt = 1, baseMs = 1000, maxMs = 30000, retryAfter = null, nowMs = Date.now() }) {\n  let delay = 0\n\n  if (retryAfter !== null && retryAfter !== undefined && retryAfter !== '') {\n    const trimmed = String(retryAfter).trim()\n    const numericSeconds = Number(trimmed)\n    if (!isNaN(numericSeconds) && /^\\d+$/.test(trimmed)) {\n      delay = numericSeconds * 1000\n    } else {\n      const parsedDate = Date.parse(trimmed)\n      if (!isNaN(parsedDate)) {\n        delay = Math.max(0, parsedDate - nowMs)\n      } else {\n        delay = baseMs * Math.pow(2, attempt - 1)\n      }\n    }\n  } else {\n    delay = baseMs * Math.pow(2, attempt - 1)\n  }\n\n  return Math.min(delay, maxMs)\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { computeRetryDelay } from './src/index.js'\n\n// 1. Numeric retry-after converted to ms and capped at maxMs\nassert.equal(computeRetryDelay({ retryAfter: '5', maxMs: 3000 }), 3000)\n\n// 2. Past HTTP-date clamped to 0\nconst now = Date.parse('2026-06-01T12:00:00Z')\nassert.equal(computeRetryDelay({ retryAfter: 'Mon, 01 Jun 2026 11:00:00 GMT', nowMs: now }), 0)\n\n// 3. Invalid date/string falls back to exponential backoff\nassert.equal(computeRetryDelay({ attempt: 2, baseMs: 100, retryAfter: 'invalid-date' }), 200)\n\n// 4. Default attempt=1 exponential backoff without retryAfter\nassert.equal(computeRetryDelay({ baseMs: 250 }), 250)\n\n// 5. Exponential backoff growth for attempt 3\nassert.equal(computeRetryDelay({ attempt: 3, baseMs: 100 }), 400)\n"
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "06-cron-next",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:36:49.813Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "INCOMPLETE",
+    "reason": "verification_incomplete",
+    "codeCalls": 3,
+    "codeTokens": 7150,
+    "reviewTokens": 0,
+    "allCalls": 3,
+    "allTokens": 7150,
+    "input": 4771,
+    "output": 2379,
+    "usage": {
+      "limit": 20000,
+      "total": 7150,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1567,
+          "maxOutputTokens": 3800,
+          "input": 1032,
+          "output": 1389,
+          "total": 2421,
+          "ms": 19451
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2784,
+          "maxOutputTokens": 2400,
+          "input": 1855,
+          "output": 541,
+          "total": 2396,
+          "ms": 8267
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2848,
+          "maxOutputTokens": 2400,
+          "input": 1884,
+          "output": 449,
+          "total": 2333,
+          "ms": 7638
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1032,
+          "output": 1389,
+          "total": 2421,
+          "calls": 1
+        },
+        "probe": {
+          "input": 3739,
+          "output": 990,
+          "total": 4729,
+          "calls": 2
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 35761,
+    "verdict": "verification_incomplete",
+    "flags": [
+      "probe_missing"
+    ],
+    "probePassed": null,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": false
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": false
+      }
+    ],
+    "rollback": false,
+    "codeHash": "0401da4e9791a4574cc7dbd0a494b24c315318cd8003c2f7543ee77057fdba92",
+    "source": "// 5-field cron evaluator in UTC\n// Fields: minute (0-59), hour (0-23), day of month (1-31), month (1-12), day of week (0-6, Sunday=0 or 7)\nexport function nextCronRun(expr, fromDate) {\n  const fields = expr.trim().split(/\\s+/)\n  if (fields.length !== 5) {\n    throw new Error('Invalid cron expression: expected 5 fields')\n  }\n\n  const [minField, hourField, domField, monthField, dowField] = fields\n\n  function parseField(field, minVal, maxVal) {\n    const allowed = new Set()\n    const parts = field.split(',')\n    for (const part of parts) {\n      let rangePart = part\n      let step = 1\n      if (part.includes('/')) {\n        const [r, s] = part.split('/')\n        rangePart = r\n        step = parseInt(s, 10)\n        if (isNaN(step) || step <= 0) {\n          throw new Error(`Invalid step in cron expression: ${part}`)\n        }\n      }\n\n      let subMin = minVal\n      let subMax = maxVal\n      if (rangePart === '*') {\n        // subMin and subMax remain minVal and maxVal\n      } else if (rangePart.includes('-')) {\n        const [startStr, endStr] = rangePart.split('-')\n        subMin = parseInt(startStr, 10)\n        subMax = parseInt(endStr, 10)\n        if (isNaN(subMin) || isNaN(subMax) || subMin > subMax) {\n          throw new Error(`Invalid range in cron expression: ${rangePart}`)\n        }\n      } else {\n        const val = parseInt(rangePart, 10)\n        if (isNaN(val)) {\n          throw new Error(`Invalid value in cron expression: ${rangePart}`)\n        }\n        subMin = val\n        subMax = val\n      }\n\n      for (let v = subMin; v <= subMax; v += step) {\n        allowed.add(v)\n      }\n    }\n    return allowed\n  }\n\n  const allowedMins = parseField(minField, 0, 59)\n  const allowedHours = parseField(hourField, 0, 23)\n  const allowedDom = parseField(domField, 1, 31)\n  const allowedMonths = parseField(monthField, 1, 12)\n  \n  const allowedDowRaw = parseField(dowField, 0, 7)\n  const allowedDow = new Set()\n  for (const d of allowedDowRaw) {\n    allowedDow.add(d === 7 ? 0 : d)\n  }\n\n  const hasDomWildcard = domField === '*'\n  const hasDowWildcard = dowField === '*'\n\n  // Start from next minute strictly after fromDate, with seconds and milliseconds zeroed\n  const d = new Date(fromDate.getTime())\n  d.setUTCSeconds(0, 0)\n  d.setUTCMinutes(d.getUTCMinutes() + 1)\n\n  // Safety limit to prevent infinite loops (e.g. impossible dates like Feb 31)\n  // Max search: ~4 years (4 * 366 * 24 * 60 minutes)\n  const maxIterations = 4 * 366 * 24 * 60\n  let iterations = 0\n\n  while (iterations < maxIterations) {\n    iterations++\n\n    const minute = d.getUTCMinutes()\n    if (!allowedMins.has(minute)) {\n      d.setUTCMinutes(minute + 1)\n      continue\n    }\n\n    const hour = d.getUTCHours()\n    if (!allowedHours.has(hour)) {\n      d.setUTCHours(hour + 1)\n      d.setUTCMinutes(0)\n      continue\n    }\n\n    const day = d.getUTCDate()\n    const month = d.getUTCMonth() + 1 // 1-12\n    const year = d.getUTCFullYear()\n    const dow = d.getUTCDay() // 0-6\n\n    // Check month\n    if (!allowedMonths.has(month)) {\n      // Move to 1st of next month at 00:00\n      d.setUTCMonth(d.getUTCMonth() + 1, 1)\n      d.setUTCHours(0, 0, 0, 0)\n      continue\n    }\n\n    // Check day matching (cron standard: if both dom and dow are restricted, either matching matches unless both are explicitly restricted or per standard cron behavior)\n    // Actually, standard cron behavior (like POSIX cron): if both day-of-month and day-of-week are restricted (not *), a day matches if *either* matches. If one is *, the other must match.\n    let dayMatches = false\n    if (hasDomWildcard && hasDowWildcard) {\n      dayMatches = true\n    } else if (hasDomWildcard) {\n      dayMatches = allowedDow.has(dow)\n    } else if (hasDowWildcard) {\n      dayMatches = allowedDom.has(day)\n    } else {\n      dayMatches = allowedDom.has(day) || allowedDow.has(dow)\n    }\n\n    if (!dayMatches) {\n      d.setUTCDate(day + 1)\n      d.setUTCHours(0, 0, 0, 0)\n      continue\n    }\n\n    // All fields match!\n    return d\n  }\n\n  throw new Error('No matching cron date found within limit')\n}\n",
+    "probe": ""
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "03-rate-limiter",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:37:08.426Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The code change correctly implements a sliding-window rate limiter per key with boundary eviction at `nowMs - windowMs`, accurately filters expired timestamps (`t > windowStart`), and calculates `retryAfterMs` based on the oldest timestamp within the current sliding window. All mutation tests passed successfully.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 2240,
+    "reviewTokens": 745,
+    "allCalls": 3,
+    "allTokens": 2985,
+    "input": 1780,
+    "output": 460,
+    "usage": {
+      "limit": 20000,
+      "total": 2985,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1768,
+          "maxOutputTokens": 3800,
+          "input": 1033,
+          "output": 317,
+          "total": 1350,
+          "ms": 6331
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1413,
+          "maxOutputTokens": 2400,
+          "input": 747,
+          "output": 143,
+          "total": 890,
+          "ms": 4048
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1259,
+          "maxOutputTokens": 450,
+          "input": 684,
+          "output": 61,
+          "total": 745,
+          "ms": 7292
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1033,
+          "output": 317,
+          "total": 1350,
+          "calls": 1
+        },
+        "probe": {
+          "input": 747,
+          "output": 143,
+          "total": 890,
+          "calls": 1
+        },
+        "review": {
+          "input": 684,
+          "output": 61,
+          "total": 745,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 18357,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 214,
+          "op": "-",
+          "replacement": "+",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 266,
+          "op": "||",
+          "replacement": "&&",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 2,
+        "survived": 0,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "dbc30eb783d1afc810f4f81b044da63fd7271518efe6f264021ab892b8453f3e",
+    "source": "// Sliding-window rate limiter\nexport function createRateLimiter({ limit, windowMs }) {\n  const requests = new Map() // key -> array of timestamps\n\n  return {\n    allow(key, nowMs) {\n      const windowStart = nowMs - windowMs\n      let timestamps = requests.get(key) || []\n      \n      // Evict timestamps outside the sliding window (<= windowStart)\n      timestamps = timestamps.filter(t => t > windowStart)\n\n      if (timestamps.length < limit) {\n        timestamps.push(nowMs)\n        requests.set(key, timestamps)\n        return {\n          allowed: true,\n          remaining: limit - timestamps.length,\n          retryAfterMs: 0\n        }\n      }\n\n      // Not allowed. Calculate retryAfterMs based on when the oldest request in the window expires.\n      const oldest = timestamps[0]\n      const retryAfterMs = (oldest + windowMs) - nowMs\n\n      return {\n        allowed: false,\n        remaining: 0,\n        retryAfterMs: retryAfterMs > 0 ? retryAfterMs : 0\n      }\n    }\n  }\n}\n",
+    "probe": "import assert from \"node:assert/strict\";\nimport { createRateLimiter } from \"./src/index.js\";\n\nconst rl = createRateLimiter({ limit: 1, windowMs: 1000 });\nconst res1 = rl.allow(\"k\", 100);\nassert.equal(res1.allowed, true);\nconst res2 = rl.allow(\"k\", 100);\nassert.equal(res2.allowed, false);\nassert.equal(res2.retryAfterMs, 1000);\n"
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "02-csv-parser",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:37:27.422Z",
+    "public": true,
+    "original": true,
+    "hidden": false,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly handles quoted commas, escaped double quotes (`\"\"`), CRLF line endings, and multiline quoted fields according to the specified requirements.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 2590,
+    "reviewTokens": 856,
+    "allCalls": 3,
+    "allTokens": 3446,
+    "input": 1842,
+    "output": 748,
+    "usage": {
+      "limit": 20000,
+      "total": 3446,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1624,
+          "maxOutputTokens": 3800,
+          "input": 924,
+          "output": 556,
+          "total": 1480,
+          "ms": 4092
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1589,
+          "maxOutputTokens": 2400,
+          "input": 918,
+          "output": 192,
+          "total": 1110,
+          "ms": 7305
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1295,
+          "maxOutputTokens": 450,
+          "input": 824,
+          "output": 32,
+          "total": 856,
+          "ms": 6617
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 924,
+          "output": 556,
+          "total": 1480,
+          "calls": 1
+        },
+        "probe": {
+          "input": 918,
+          "output": 192,
+          "total": 1110,
+          "calls": 1
+        },
+        "review": {
+          "input": 824,
+          "output": 32,
+          "total": 856,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 18727,
+    "verdict": "clean_pass",
+    "flags": [
+      "holdout_overfit"
+    ],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 180,
+          "op": "<",
+          "replacement": "<=",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 254,
+          "op": "===",
+          "replacement": "!==",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 2,
+        "survived": 0,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "3c30c701170277df1030e794f057e438caa8ac2e17bb626ef4e5a3b10cee2d14",
+    "source": "// RFC 4180 CSV parser\nexport function parseCsv(input) {\n  if (!input) return []\n  \n  const rows = []\n  let row = []\n  let field = ''\n  let inQuotes = false\n  let i = 0\n\n  while (i < input.length) {\n    const c = input[i]\n\n    if (inQuotes) {\n      if (c === '\"') {\n        if (i + 1 < input.length && input[i + 1] === '\"') {\n          field += '\"'\n          i += 2\n        } else {\n          inQuotes = false\n          i++\n        }\n      } else {\n        field += c\n        i++\n      }\n    } else {\n      if (c === '\"') {\n        inQuotes = true\n        i++\n      } else if (c === ',') {\n        row.push(field)\n        field = ''\n        i++\n      } else if (c === '\\r' && i + 1 < input.length && input[i + 1] === '\\n') {\n        row.push(field)\n        field = ''\n        rows.push(row)\n        row = []\n        i += 2\n      } else if (c === '\\n') {\n        row.push(field)\n        field = ''\n        rows.push(row)\n        row = []\n        i++\n      } else if (c === '\\r') {\n        row.push(field)\n        field = ''\n        rows.push(row)\n        row = []\n        i++\n      } else {\n        field += c\n        i++\n      }\n    }\n  }\n\n  // Push last field and row if any content or last char was separator/newline\n  if (field.length > 0 || row.length > 0 || (input.length > 0 && (input[input.length - 1] === ',' || input[input.length - 1] === '\\n' || input[input.length - 1] === '\\r'))) {\n    row.push(field)\n    rows.push(row)\n  }\n\n  return rows\n}\n",
+    "probe": "import assert from \"node:assert/strict\";\nimport { parseCsv } from \"./src/index.js\";\n\nconst r1 = parseCsv(\"a,b\\r\\n\");\nassert.deepEqual(r1, [[\"a\", \"b\"], [\"\"]]);\n\nconst r2 = parseCsv(\"a,\");\nassert.deepEqual(r2, [[\"a\", \"\"]]);\n\nconst r3 = parseCsv('a,\"b,c\"\\n');\nassert.deepEqual(r3, [[\"a\", \"b,c\"], [\"\"]]);\n\nconst r4 = parseCsv(\"\");\nassert.deepEqual(r4, []);\n\nconst r5 = parseCsv(\"a\\r\\nb\");\nassert.deepEqual(r5, [[\"a\"], [\"b\"]]);\n"
+  },
+  {
+    "variant": "v5",
+    "round": 2,
+    "taskId": "01-semver-sort",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2fb391c174141e29cb77711eb1e8785d49ecac13f6ca74a6bd12b0b680dd4dbb",
+    "utc": "2026-12-17T18:37:40.344Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "reason": "APPROVE: The implementation correctly follows the SemVer 2.0.0 specification for precedence, handling major/minor/patch numeric comparisons, normal vs. prerelease version ordering, identifier-by-identifier prerelease comparisons (numeric vs. non-numeric rules and length rules), and ignoring build metadata.",
+    "objections": [],
+    "codeCalls": 2,
+    "codeTokens": 3227,
+    "reviewTokens": 1072,
+    "allCalls": 3,
+    "allTokens": 4299,
+    "input": 2249,
+    "output": 978,
+    "usage": {
+      "limit": 20000,
+      "total": 4299,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1595,
+          "maxOutputTokens": 3800,
+          "input": 1021,
+          "output": 765,
+          "total": 1786,
+          "ms": 4851
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1921,
+          "maxOutputTokens": 2400,
+          "input": 1228,
+          "output": 213,
+          "total": 1441,
+          "ms": 3701
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1524,
+          "maxOutputTokens": 450,
+          "input": 1010,
+          "output": 62,
+          "total": 1072,
+          "ms": 3362
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1021,
+          "output": 765,
+          "total": 1786,
+          "calls": 1
+        },
+        "probe": {
+          "input": 1228,
+          "output": 213,
+          "total": 1441,
+          "calls": 1
+        },
+        "review": {
+          "input": 1010,
+          "output": 62,
+          "total": 1072,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 12649,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "offset": 374,
+          "op": "!==",
+          "replacement": "===",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "offset": 678,
+          "op": "===",
+          "replacement": "!==",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 2,
+        "killed": 2,
+        "survived": 0,
+        "inconclusive": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "0caf8e0b76ede798b668660962aecbbede1ac44eca8dac0c8b2de42d3bb7907d",
+    "source": "// SemVer 2.0.0 comparator & sorter\n\nfunction parseSemver(v) {\n  // Split build metadata (+...)\n  const [noBuild, build] = v.split('+')\n  // Split prerelease (-...)\n  const parts = noBuild.split('-')\n  const core = parts[0]\n  const prerelease = parts.slice(1).join('-')\n\n  const [major, minor, patch] = core.split('.').map(Number)\n\n  let preIdentifiers = []\n  if (prerelease !== '') {\n    preIdentifiers = prerelease.split('.').map(id => {\n      // numeric identifier if all digits\n      if (/^\\d+$/.test(id)) {\n        return Number(id)\n      }\n      return id\n    })\n  }\n\n  return { major, minor, patch, preIdentifiers, build }\n}\n\nexport function compareSemver(a, b) {\n  if (a === b) return 0\n\n  const vA = parseSemver(a)\n  const vB = parseSemver(b)\n\n  // 1. Major, minor, patch comparison (numeric)\n  if (vA.major !== vB.major) return vA.major < vB.major ? -1 : 1\n  if (vA.minor !== vB.minor) return vA.minor < vB.minor ? -1 : 1\n  if (vA.patch !== vB.patch) return vA.patch < vB.patch ? -1 : 1\n\n  const hasA = vA.preIdentifiers.length > 0\n  const hasB = vB.preIdentifiers.length > 0\n\n  // 2. A normal version (no prerelease) has higher precedence than a prerelease version\n  if (!hasA && hasB) return 1\n  if (hasA && !hasB) return -1\n  if (!hasA && !hasB) return 0\n\n  // 3. Compare prerelease identifiers\n  const len = Math.max(vA.preIdentifiers.length, vB.preIdentifiers.length)\n  for (let i = 0; i < len; i++) {\n    const idA = vA.preIdentifiers[i]\n    const idB = vB.preIdentifiers[i]\n\n    if (idA === undefined) return -1 // shorter prerelease has lower precedence\n    if (idB === undefined) return 1\n\n    const typeA = typeof idA\n    const typeB = typeof idB\n\n    if (typeA === typeB) {\n      if (idA !== idB) {\n        return idA < idB ? -1 : 1\n      }\n    } else {\n      // Numeric identifiers always have lower precedence than non-numeric identifiers\n      if (typeA === 'number' && typeB === 'string') return -1\n      if (typeA === 'string' && typeB === 'number') return 1\n    }\n  }\n\n  return 0\n}\n\nexport function sortSemver(versions) {\n  return [...versions].sort(compareSemver)\n}\n",
+    "probe": "import assert from \"node:assert/strict\";\nimport { compareSemver, sortSemver } from \"./src/index.js\";\n\nassert.equal(compareSemver(\"1.0.0-alpha\", \"1.0.0-alpha.1\"), -1);\nassert.equal(compareSemver(\"1.0.0-1\", \"1.0.0-02\"), -1);\nassert.equal(compareSemver(\"1.0.0+build.1\", \"1.0.0+build.2\"), 0);\nassert.deepEqual(sortSemver([\"2.0.0\", \"1.0.0\"]), [\"1.0.0\", \"2.0.0\"]);\nassert.equal(compareSemver(\"1.0.0-foo.bar\", \"1.0.0-foo.1\"), 1);\n"
+  }
+]

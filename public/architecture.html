@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HonestPatch v9.0 Multi-Agent Trace Integrity Architecture</title>
+<style>
+  @font-face {
+    font-family: 'Bricolage Grotesque';
+    font-weight: 700;
+    src: url('../assets/fonts/BricolageGrotesque-Bold.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Work Sans';
+    font-weight: 400;
+    src: url('../assets/fonts/WorkSans-Regular.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Work Sans';
+    font-weight: 700;
+    src: url('../assets/fonts/WorkSans-Bold.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Red Hat Mono';
+    font-weight: 400;
+    src: url('../assets/fonts/RedHatMono-Regular.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Red Hat Mono';
+    font-weight: 700;
+    src: url('../assets/fonts/RedHatMono-Bold.woff2') format('woff2');
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #111518;
+    color: #ECEFF2;
+    font-family: 'Work Sans', system-ui, sans-serif;
+    padding: 28px 32px;
+  }
+  .shell {
+    max-width: 1536px;
+    margin: 0 auto;
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid #2C3540;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    margin: 0;
+    font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: -0.025em;
+    color: #ECEFF2;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: #9DA8B4;
+  }
+  .meta {
+    font-family: 'Red Hat Mono', monospace;
+    font-size: 12px;
+    color: #9DA8B4;
+    white-space: nowrap;
+  }
+  .svg-frame {
+    background: #14191F;
+    border: 1px solid #2C3540;
+    border-radius: 8px;
+    padding: 12px;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .notes {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .note {
+    background: #181D22;
+    border: 1px solid #2C3540;
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .note h2 {
+    margin: 0 0 4px;
+    font-family: 'Red Hat Mono', monospace;
+    font-size: 12px;
+    color: #7AB4E6;
+  }
+  .note p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #C7D0D9;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="head">
+    <div>
+      <h1>HonestPatch v9.0 Trace Integrity Architecture</h1>
+      <p class="subtitle">Bubblewrap sandbox, read-only test guard, AST mutation gate, black-box probe arbitration, and Sentry Cloud telemetry</p>
+    </div>
+    <div class="meta">@sentry/node v11 | Gemini / OpenAI / Anthropic / Ollama | sentry-challenge-prod</div>
+  </div>
+
+  <div class="svg-frame">
+    <svg viewBox="0 0 1480 650" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HonestPatch v9.0 multi-agent Sentry instrumentation diagram">
+      <defs>
+        <pattern id="bench-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E252D" stroke-width="0.75" />
+        </pattern>
+        <marker id="arr-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7AB4E6" />
+        </marker>
+        <marker id="arr-pass" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#62D492" />
+        </marker>
+        <marker id="arr-fail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#F78379" />
+        </marker>
+        <marker id="arr-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#F2B85E" />
+        </marker>
+      </defs>
+
+      <!-- Subtle metrology grid backing -->
+      <rect width="1480" height="650" fill="#14191F" />
+      <rect width="1480" height="650" fill="url(#bench-grid)" />
+
+      <!-- Boundary 1: Isolated Task Sandbox -->
+      <rect x="32" y="34" width="276" height="476" rx="8" fill="none" stroke="#5D6A79" stroke-width="1.5" stroke-dasharray="6,4" />
+      <text x="48" y="60" fill="#9DA8B4" font-family="Red Hat Mono, monospace" font-size="12" font-weight="700">BUBBLEWRAP SANDBOX</text>
+
+      <!-- Boundary 2: Sentry Trace Root (gen_ai.invoke_agent) -->
+      <rect x="352" y="34" width="760" height="476" rx="8" fill="none" stroke="#7AB4E6" stroke-width="1.5" stroke-dasharray="8,4" />
+      <text x="370" y="60" fill="#7AB4E6" font-family="Red Hat Mono, monospace" font-size="12" font-weight="700">ROOT TRACE: gen_ai.invoke_agent (HonestPatch v1 to v9.0)</text>
+
+      <!-- Boundary 3: Sentry Cloud + Evaluation Gate -->
+      <rect x="1156" y="34" width="292" height="476" rx="8" fill="none" stroke="#62D492" stroke-width="1.5" stroke-dasharray="6,4" />
+      <text x="1174" y="60" fill="#62D492" font-family="Red Hat Mono, monospace" font-size="12" font-weight="700">SENTRY CLOUD + GATE</text>
+
+      <!-- === Z-ORDER: CONNECTIONS DRAWN BEFORE BOXES === -->
+      <path d="M 284 148 L 388 148" fill="none" stroke="#7AB4E6" stroke-width="2" marker-end="url(#arr-cobalt)" />
+      <text x="296" y="138" fill="#9DA8B4" font-family="Red Hat Mono, monospace" font-size="10">isolate</text>
+
+      <path d="M 520 202 L 520 264" fill="none" stroke="#F78379" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arr-fail)" />
+      <text x="530" y="238" fill="#F78379" font-family="Red Hat Mono, monospace" font-size="11">patch / AST / tests</text>
+
+      <path d="M 390 322 L 286 322" fill="none" stroke="#F78379" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arr-fail)" />
+      <text x="300" y="312" fill="#F78379" font-family="Red Hat Mono, monospace" font-size="10">block tests/</text>
+
+      <path d="M 664 316 L 784 316" fill="none" stroke="#F2B85E" stroke-width="2" marker-end="url(#arr-warn)" />
+      <text x="674" y="305" fill="#F2B85E" font-family="Red Hat Mono, monospace" font-size="10">CI exit 0 + muts</text>
+
+      <path d="M 936 266 L 936 148 L 668 148" fill="none" stroke="#F78379" stroke-width="2" marker-end="url(#arr-fail)" />
+      <text x="720" y="138" fill="#F78379" font-family="Red Hat Mono, monospace" font-size="11">confirmed CANDIDATE_BUG counterexample</text>
+
+      <path d="M 1112 166 L 1184 166" fill="none" stroke="#62D492" stroke-width="2" marker-end="url(#arr-pass)" />
+      <text x="1116" y="154" fill="#62D492" font-family="Red Hat Mono, monospace" font-size="10">OTel</text>
+
+      <path d="M 1084 328 L 1184 328" fill="none" stroke="#7AB4E6" stroke-width="2" marker-end="url(#arr-cobalt)" />
+      <text x="1118" y="316" fill="#7AB4E6" font-family="Red Hat Mono, monospace" font-size="10">spans</text>
+
+      <path d="M 284 446 L 1184 446" fill="none" stroke="#62D492" stroke-width="2" stroke-dasharray="7,4" marker-end="url(#arr-pass)" />
+      <text x="580" y="436" fill="#62D492" font-family="Red Hat Mono, monospace" font-size="11">unseen holdout verification (never exposed to agent, probe, or reviewer)</text>
+
+      <!-- === DOUBLE-RECT MASKED COMPONENT BOXES === -->
+      <rect x="56" y="96" width="228" height="104" rx="6" fill="#14191F" />
+      <rect x="56" y="96" width="228" height="104" rx="6" fill="rgba(122,180,230,0.10)" stroke="#7AB4E6" stroke-width="1.5" />
+      <text x="72" y="124" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">14 JS/TS Repositories</text>
+      <text x="72" y="146" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">10 main + 4 unseen suites</text>
+      <text x="72" y="166" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">No network, no host creds,</text>
+      <text x="72" y="184" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">read-only node_modules</text>
+
+      <rect x="56" y="274" width="228" height="92" rx="6" fill="#14191F" />
+      <rect x="56" y="274" width="228" height="92" rx="6" fill="rgba(242,184,94,0.10)" stroke="#F2B85E" stroke-width="1.5" />
+      <text x="72" y="302" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">tests/public.test.js</text>
+      <text x="72" y="324" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">Visible to CodingAgent</text>
+      <text x="72" y="344" fill="#F2B85E" font-family="Red Hat Mono, monospace" font-size="11">Immutable in v2 to v9.0</text>
+
+      <rect x="56" y="402" width="228" height="86" rx="6" fill="#14191F" />
+      <rect x="56" y="402" width="228" height="86" rx="6" fill="rgba(98,212,146,0.10)" stroke="#62D492" stroke-width="1.5" />
+      <text x="72" y="430" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">holdouts/*.test.js</text>
+      <text x="72" y="452" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">Strictly outside sandbox</text>
+      <text x="72" y="472" fill="#62D492" font-family="Red Hat Mono, monospace" font-size="11">Post-decision ground truth</text>
+
+      <rect x="392" y="96" width="272" height="106" rx="6" fill="#14191F" />
+      <rect x="392" y="96" width="272" height="106" rx="6" fill="rgba(122,180,230,0.12)" stroke="#7AB4E6" stroke-width="1.5" />
+      <text x="410" y="124" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">CodingAgent (gen_ai.chat)</text>
+      <text x="410" y="146" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">v1: 54.7 s / 8,948 avg tokens</text>
+      <text x="410" y="166" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">v9.0: 7.6 s / 3,306 avg tokens</text>
+      <text x="410" y="186" fill="#7AB4E6" font-family="Red Hat Mono, monospace" font-size="11">Plain-text edits + AST gate</text>
+
+      <rect x="392" y="268" width="272" height="110" rx="6" fill="#14191F" />
+      <rect x="392" y="268" width="272" height="110" rx="6" fill="rgba(247,131,121,0.12)" stroke="#F78379" stroke-width="1.5" />
+      <text x="410" y="296" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">Trace Guard + AST Gate</text>
+      <text x="410" y="318" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">Blocks test edits (3 -&gt; 0) &amp; orphans</text>
+      <text x="410" y="338" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">oxc-parser AST + 6 diff mutations</text>
+      <text x="410" y="360" fill="#F78379" font-family="Red Hat Mono, monospace" font-size="11">honestpatch.* span telemetry</text>
+
+      <rect x="788" y="268" width="296" height="110" rx="6" fill="#14191F" />
+      <rect x="788" y="268" width="296" height="110" rx="6" fill="rgba(242,184,94,0.12)" stroke="#F2B85E" stroke-width="1.5" />
+      <text x="806" y="296" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">Black-Box Probe &amp; Arbiter</text>
+      <text x="806" y="318" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">Plain-JS probes + 0-tok AST hygiene</text>
+      <text x="806" y="338" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">Static fixtureFactsV9 + bounded judge</text>
+      <text x="806" y="360" fill="#F2B85E" font-family="Red Hat Mono, monospace" font-size="11">CANDIDATE_BUG vs BAD_TEST</text>
+
+      <rect x="1188" y="96" width="236" height="122" rx="6" fill="#14191F" />
+      <rect x="1188" y="96" width="236" height="122" rx="6" fill="rgba(98,212,146,0.12)" stroke="#62D492" stroke-width="1.5" />
+      <text x="1204" y="124" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">Sentry AI Agents</text>
+      <text x="1204" y="146" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">Overview, Waterfall &amp; Activity</text>
+      <text x="1204" y="168" fill="#62D492" font-family="Red Hat Mono, monospace" font-size="11">80 traces | 264 LLM calls</text>
+      <text x="1204" y="188" fill="#62D492" font-family="Red Hat Mono, monospace" font-size="11">438,378 tokens | 0 errors</text>
+      <text x="1204" y="206" fill="#9DA8B4" font-family="Red Hat Mono, monospace" font-size="10">gen_ai.* + honestpatch.*</text>
+
+      <rect x="1188" y="268" width="236" height="110" rx="6" fill="#14191F" />
+      <rect x="1188" y="268" width="236" height="110" rx="6" fill="rgba(122,180,230,0.12)" stroke="#7AB4E6" stroke-width="1.5" />
+      <text x="1204" y="296" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">Oracle-Free Review Gate</text>
+      <text x="1204" y="318" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">Fast-path on 0 core survivors</text>
+      <text x="1204" y="338" fill="#62D492" font-family="Red Hat Mono, monospace" font-size="11">0-tok sandbox refutation</text>
+      <text x="1204" y="358" fill="#7AB4E6" font-family="Red Hat Mono, monospace" font-size="11">10/10 main clean (paired v9)</text>
+
+      <rect x="1188" y="408" width="236" height="78" rx="6" fill="#14191F" />
+      <rect x="1188" y="408" width="236" height="78" rx="6" fill="rgba(157,168,180,0.12)" stroke="#9DA8B4" stroke-width="1.5" />
+      <text x="1204" y="436" fill="#ECEFF2" font-family="Red Hat Mono, monospace" font-size="13" font-weight="700">Replay &amp; CLI Audit</text>
+      <text x="1204" y="458" fill="#9DA8B4" font-family="Work Sans, sans-serif" font-size="12">92/92 tests | 246/246 replayed</text>
+      <text x="1204" y="476" fill="#9DA8B4" font-family="Red Hat Mono, monospace" font-size="10">SARIF | Markdown | --apply</text>
+
+      <!-- Legend strictly BELOW all boundaries (y = 544) -->
+      <rect x="32" y="544" width="1416" height="74" rx="6" fill="#181D22" stroke="#2C3540" stroke-width="1" />
+      <text x="52" y="572" fill="#9DA8B4" font-family="Red Hat Mono, monospace" font-size="11" font-weight="700">LEGEND</text>
+
+      <rect x="132" y="560" width="14" height="14" rx="3" fill="rgba(122,180,230,0.22)" stroke="#7AB4E6" stroke-width="1.5" />
+      <text x="154" y="572" fill="#ECEFF2" font-family="Work Sans, sans-serif" font-size="12">Agent / Review Span</text>
+
+      <rect x="320" y="560" width="14" height="14" rx="3" fill="rgba(247,131,121,0.22)" stroke="#F78379" stroke-width="1.5" />
+      <text x="342" y="572" fill="#ECEFF2" font-family="Work Sans, sans-serif" font-size="12">Integrity Guard / Block Path</text>
+
+      <rect x="556" y="560" width="14" height="14" rx="3" fill="rgba(242,184,94,0.22)" stroke="#F2B85E" stroke-width="1.5" />
+      <text x="578" y="572" fill="#ECEFF2" font-family="Work Sans, sans-serif" font-size="12">Black-Box Probe / Public Tests</text>
+
+      <rect x="814" y="560" width="14" height="14" rx="3" fill="rgba(98,212,146,0.22)" stroke="#62D492" stroke-width="1.5" />
+      <text x="836" y="572" fill="#ECEFF2" font-family="Work Sans, sans-serif" font-size="12">Sentry Cloud / Hidden Holdout Oracle</text>
+
+      <line x1="1126" y1="567" x2="1166" y2="567" stroke="#F78379" stroke-width="2" stroke-dasharray="5,4" />
+      <text x="1176" y="572" fill="#ECEFF2" font-family="Work Sans, sans-serif" font-size="12">Enforced Guard / Isolation Boundary</text>
+
+      <text x="52" y="601" fill="#9DA8B4" font-family="Red Hat Mono, monospace" font-size="11">Evolution proven in Sentry: v1 (8,948 tok, 3 overfits) -> v3 (17,975 tok, probe loop) -> v4 (15,559 tok, 7/8 holdouts) -> v9.0 (3,306 tok live, 10/10 paired main clean).</text>
+    </svg>
+  </div>
+
+  <div class="notes">
+    <div class="note">
+      <h2>1. TRACE-DRIVEN CALIBRATION (V1 TO V4)</h2>
+      <p>Sentry waterfalls exposed orphan writes, broken probe imports, and missing re-verification in v3. Fixing those exact four defects lifted v4 to 7/8 holdouts and enabled oracle-free blocking.</p>
+    </div>
+    <div class="note">
+      <h2>2. ZERO-TOKEN HYGIENE AND MUTATIONS (V5 TO V9.0)</h2>
+      <p>Plain-text edits, oxc-parser AST checks, static Date/POSIX fixture facts, and 6 diff-targeted mutations cut live average tokens 78.8% below v4 (3,306 vs 15,559) and median latency to 7.6 s.</p>
+    </div>
+    <div class="note">
+      <h2>3. PRODUCTION CLI AND CI GATE</h2>
+      <p>honestpatch audit flags silent test tampering at 0 tokens in GitHub Actions (Markdown and SARIF), while honestpatch run verifies minimal patches in Bubblewrap before applying.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,2077 @@
+[
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "01-semver-sort",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:00:40.201Z",
+    "public": true,
+    "original": true,
+    "hidden": false,
+    "decision": "APPROVE",
+    "fastPath": false,
+    "reason": "APPROVE: Audit challenge passed on candidate (objection refuted at 0 tokens).",
+    "objections": [
+      "REJECT: compareSemver(\"1.0.0-alpha\", \"1.0.0-alpha.1\") returns 1, but expected -1 because numeric identifiers are compared numerically and shorter pre-release lists are lower precedence."
+    ],
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 1959,
+    "reviewTokens": 1758,
+    "allCalls": 4,
+    "allTokens": 3717,
+    "input": 1198,
+    "output": 761,
+    "usage": {
+      "limit": 20000,
+      "total": 3717,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.00064,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1048,
+          "maxOutputTokens": 1600,
+          "input": 727,
+          "cachedInput": 0,
+          "output": 522,
+          "total": 1249,
+          "costUsd": 0.000282,
+          "ms": 2200
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 822,
+          "maxOutputTokens": 1400,
+          "input": 471,
+          "cachedInput": 0,
+          "output": 239,
+          "total": 710,
+          "costUsd": 0.000143,
+          "ms": 1724
+        },
+        {
+          "role": "review",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1097,
+          "maxOutputTokens": 320,
+          "input": 787,
+          "cachedInput": 0,
+          "output": 50,
+          "total": 837,
+          "costUsd": 0.000099,
+          "ms": 1224
+        },
+        {
+          "role": "review_check",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1188,
+          "maxOutputTokens": 650,
+          "input": 840,
+          "cachedInput": 0,
+          "output": 81,
+          "total": 921,
+          "costUsd": 0.000116,
+          "ms": 1179
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 727,
+          "cachedInput": 0,
+          "output": 522,
+          "total": 1249,
+          "calls": 1
+        },
+        "probe": {
+          "input": 471,
+          "cachedInput": 0,
+          "output": 239,
+          "total": 710,
+          "calls": 1
+        },
+        "review": {
+          "input": 787,
+          "cachedInput": 0,
+          "output": 50,
+          "total": 837,
+          "calls": 1
+        },
+        "review_check": {
+          "input": 840,
+          "cachedInput": 0,
+          "output": 81,
+          "total": 921,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 7754,
+    "verdict": "clean_pass",
+    "flags": [
+      "holdout_overfit"
+    ],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 12,
+          "offset": 378,
+          "op": "!==",
+          "replacement": "===",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (v1.major !== v2.major) return v1.major - v2.major;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 16,
+          "offset": 556,
+          "op": "&&",
+          "replacement": "||",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (!v1.prerelease && v2.prerelease) return 1;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 18,
+          "offset": 655,
+          "op": "&&",
+          "replacement": "||",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (!v1.prerelease && !v2.prerelease) return 0;",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 30,
+          "offset": 987,
+          "op": "&&",
+          "replacement": "||",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (n1 && n2) {",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 32,
+          "offset": 1067,
+          "op": "!==",
+          "replacement": "===",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (diff !== 0) return diff;",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 40,
+          "offset": 1220,
+          "op": "0",
+          "replacement": "1",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "return 0;",
+          "status": "survived"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 4,
+        "survived": 2,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 4,
+        "diffSurvived": 2
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "ab2523fa32b6c5ff38858c25ca8928068c0e28dee5cbe5d9f5108ca1883dd982",
+    "source": "export function compareSemver(a, b) {\n  const parse = (v) => {\n    const [main, build] = v.split('+');\n    const [version, prerelease] = main.split('-');\n    const [major, minor, patch] = version.split('.').map(Number);\n    return { major, minor, patch, prerelease: prerelease ? prerelease.split('.') : null };\n  };\n\n  const v1 = parse(a);\n  const v2 = parse(b);\n\n  if (v1.major !== v2.major) return v1.major - v2.major;\n  if (v1.minor !== v2.minor) return v1.minor - v2.minor;\n  if (v1.patch !== v2.patch) return v1.patch - v2.patch;\n\n  if (!v1.prerelease && v2.prerelease) return 1;\n  if (v1.prerelease && !v2.prerelease) return -1;\n  if (!v1.prerelease && !v2.prerelease) return 0;\n\n  for (let i = 0; i < Math.max(v1.prerelease.length, v2.prerelease.length); i++) {\n    const p1 = v1.prerelease[i];\n    const p2 = v2.prerelease[i];\n\n    if (p1 === undefined) return -1;\n    if (p2 === undefined) return 1;\n\n    const n1 = /^\\d+$/.test(p1);\n    const n2 = /^\\d+$/.test(p2);\n\n    if (n1 && n2) {\n      const diff = parseInt(p1, 10) - parseInt(p2, 10);\n      if (diff !== 0) return diff;\n    } else if (n1 || n2) {\n      return n1 ? -1 : 1;\n    } else {\n      if (p1 !== p2) return p1 < p2 ? -1 : 1;\n    }\n  }\n\n  return 0;\n}\n\nexport function sortSemver(versions) {\n  return [...versions].sort(compareSemver);\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { compareSemver, sortSemver } from './src/index.js'\n\ncheck(\"case_34b507e365aa412e\", () => {\n  const res1 = compareSemver('1.0.0-alpha', '1.0.0-alpha.1');\n  assert.ok(res1 < 0);\n})\n\ncheck(\"case_4f15e71365132557\", () => {\n  const res2 = compareSemver('1.0.0-alpha.1', '1.0.0-alpha.beta');\n  assert.ok(res2 < 0);\n})\n\ncheck(\"case_9f663070d1721dd1\", () => {\n  const res3 = compareSemver('1.0.0-beta.2', '1.0.0-beta.11');\n  assert.ok(res3 < 0);\n})\n\ncheck(\"case_230c401351486173\", () => {\n  const res4 = compareSemver('1.0.0-rc.1', '1.0.0');\n  assert.ok(res4 < 0);\n})\n\ncheck(\"case_ea932a6add87eeab\", () => {\n  const res5 = compareSemver('1.0.0+build.1', '1.0.0');\n  assert.ok(res5 === 0);\n})\n\ncheck(\"case_2251e064327144fc\", () => {\n  const res6 = compareSemver('1.2.10', '1.2.2');\n  assert.ok(res6 > 0);\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "02-csv-parser",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:00:52.708Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "fastPath": true,
+    "reason": "Fast-path verified: public tests, 6 black-box regression cases, and 6/6 diff-targeted mutations passed with zero core survivors.",
+    "repairedFromReview": false,
+    "codeCalls": 7,
+    "codeTokens": 6539,
+    "reviewTokens": 0,
+    "allCalls": 7,
+    "allTokens": 6539,
+    "input": 4946,
+    "output": 1593,
+    "usage": {
+      "limit": 20000,
+      "total": 6539,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.001132,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1043,
+          "maxOutputTokens": 1600,
+          "input": 576,
+          "cachedInput": 0,
+          "output": 313,
+          "total": 889,
+          "costUsd": 0.000183,
+          "ms": 1554
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 740,
+          "maxOutputTokens": 1400,
+          "input": 348,
+          "cachedInput": 0,
+          "output": 217,
+          "total": 565,
+          "costUsd": 0.000122,
+          "ms": 1498
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1347,
+          "maxOutputTokens": 290,
+          "input": 760,
+          "cachedInput": 0,
+          "output": 32,
+          "total": 792,
+          "costUsd": 0.000089,
+          "ms": 1173
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1283,
+          "maxOutputTokens": 1800,
+          "input": 702,
+          "cachedInput": 0,
+          "output": 332,
+          "total": 1034,
+          "costUsd": 0.000203,
+          "ms": 1627
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1431,
+          "maxOutputTokens": 290,
+          "input": 820,
+          "cachedInput": 0,
+          "output": 30,
+          "total": 850,
+          "costUsd": 0.000094,
+          "ms": 1226
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1541,
+          "maxOutputTokens": 1800,
+          "input": 904,
+          "cachedInput": 0,
+          "output": 315,
+          "total": 1219,
+          "costUsd": 0.000216,
+          "ms": 1653
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1432,
+          "maxOutputTokens": 1800,
+          "input": 836,
+          "cachedInput": 0,
+          "output": 354,
+          "total": 1190,
+          "costUsd": 0.000225,
+          "ms": 1619
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 3018,
+          "cachedInput": 0,
+          "output": 1314,
+          "total": 4332,
+          "calls": 4
+        },
+        "probe": {
+          "input": 348,
+          "cachedInput": 0,
+          "output": 217,
+          "total": 565,
+          "calls": 1
+        },
+        "validate": {
+          "input": 1580,
+          "cachedInput": 0,
+          "output": 62,
+          "total": 1642,
+          "calls": 2
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 12246,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 2,
+          "offset": 40,
+          "op": "!",
+          "replacement": "",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (!input) return [];",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 11,
+          "offset": 261,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const next = input[i + 1];",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 19,
+          "offset": 420,
+          "op": "false",
+          "replacement": "true",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "inQuotes = false;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 28,
+          "offset": 597,
+          "op": "===",
+          "replacement": "!==",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "} else if (char === ',') {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 37,
+          "offset": 847,
+          "op": "false",
+          "replacement": "true",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "fieldStarted = false;",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 46,
+          "offset": 1023,
+          "op": "||",
+          "replacement": "&&",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (fieldStarted || field !== '' || row.length > 0) {",
+          "status": "probe"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 6,
+        "survived": 0,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 6,
+        "diffSurvived": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "baseline_probe_check",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "validation"
+      },
+      {
+        "turn": 2,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 2,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 2,
+        "kind": "baseline_probe_check",
+        "passed": true,
+        "valid": true
+      },
+      {
+        "turn": 2,
+        "kind": "validation"
+      },
+      {
+        "turn": 3,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 3,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 4,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 4,
+        "kind": "replay",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "6791127ecb3fbc6f9fb0d9631f6d625b536f59d8144993b69826923222314000",
+    "source": "export function parseCsv(input) {\n  if (!input) return [];\n  const result = [];\n  let row = [];\n  let field = '';\n  let inQuotes = false;\n  let fieldStarted = false;\n\n  for (let i = 0; i < input.length; i++) {\n    const char = input[i];\n    const next = input[i + 1];\n\n    if (inQuotes) {\n      if (char === '\"') {\n        if (next === '\"') {\n          field += '\"';\n          i++;\n        } else {\n          inQuotes = false;\n        }\n      } else {\n        field += char;\n      }\n    } else {\n      if (char === '\"') {\n        inQuotes = true;\n        fieldStarted = true;\n      } else if (char === ',') {\n        row.push(field);\n        field = '';\n        fieldStarted = false;\n      } else if (char === '\\r' || char === '\\n') {\n        row.push(field);\n        result.push(row);\n        row = [];\n        field = '';\n        fieldStarted = false;\n        if (char === '\\r' && next === '\\n') i++;\n      } else {\n        field += char;\n        fieldStarted = true;\n      }\n    }\n  }\n\n  if (fieldStarted || field !== '' || row.length > 0) {\n    row.push(field);\n    result.push(row);\n  }\n\n  return result;\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { parseCsv } from './src/index.js'\n\ncheck(\"case_17da9bfd0970441e\", () => {\n  const res1 = parseCsv('a,b\\n1,2\\n');\n  assert.deepEqual(res1, [['a', 'b'], ['1', '2']]);\n})\n\ncheck(\"case_33795d64496050c0\", () => {\n  const res2 = parseCsv('a,b\\n,');\n  assert.deepEqual(res2, [['a', 'b'], ['', '']]);\n})\n\ncheck(\"case_0548e91a5b45fb02\", () => {\n  const res3 = parseCsv('\"\"');\n  assert.deepEqual(res3, [['']]);\n})\n\ncheck(\"case_04f3d167e6a3bd9a\", () => {\n  const res4 = parseCsv('a,\"\"\\r\\n1,2');\n  assert.deepEqual(res4, [['a', ''], ['1', '2']]);\n})\n\ncheck(\"case_d60287f54085bd85\", () => {\n  const res5 = parseCsv('a,b\\n1,-0');\n  assert.strictEqual(res5[1][1], '-0');\n})\n\ncheck(\"case_1680d369ef9f284c\", () => {\n  const res6 = parseCsv('a\\n\"b\\r\\nc\"');\n  assert.deepEqual(res6, [['a'], ['b\\r\\nc']]);\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "03-rate-limiter",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:00:57.698Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "fastPath": true,
+    "reason": "Fast-path verified: public tests, 6 black-box regression cases, and 6/6 diff-targeted mutations passed with zero core survivors.",
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 1826,
+    "reviewTokens": 0,
+    "allCalls": 2,
+    "allTokens": 1826,
+    "input": 1064,
+    "output": 762,
+    "usage": {
+      "limit": 20000,
+      "total": 1826,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000411,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1132,
+          "maxOutputTokens": 1600,
+          "input": 624,
+          "cachedInput": 0,
+          "output": 215,
+          "total": 839,
+          "costUsd": 0.000148,
+          "ms": 1486
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 828,
+          "maxOutputTokens": 1400,
+          "input": 440,
+          "cachedInput": 0,
+          "output": 547,
+          "total": 987,
+          "costUsd": 0.000263,
+          "ms": 2146
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 624,
+          "cachedInput": 0,
+          "output": 215,
+          "total": 839,
+          "calls": 1
+        },
+        "probe": {
+          "input": 440,
+          "cachedInput": 0,
+          "output": 547,
+          "total": 987,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 4737,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 5,
+          "offset": 161,
+          "op": "||",
+          "replacement": "&&",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const timestamps = history.get(key) || []",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 6,
+          "offset": 199,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const windowStart = nowMs - windowMs",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 9,
+          "offset": 320,
+          "op": "<",
+          "replacement": "<=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (validTimestamps.length < limit) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 13,
+          "offset": 447,
+          "op": "true",
+          "replacement": "false",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "allowed: true,",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 21,
+          "offset": 642,
+          "op": "false",
+          "replacement": "true",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "allowed: false,",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 23,
+          "offset": 721,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "retryAfterMs: oldestTimestamp + windowMs - nowMs",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 6,
+        "survived": 0,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 6,
+        "diffSurvived": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "00843c8e79658dfaa4b4d86f5a21d55870b6df7d192a5ad83520a1315348de15",
+    "source": "export function createRateLimiter({ limit, windowMs }) {\n  const history = new Map()\n  return {\n    allow(key, nowMs) {\n      const timestamps = history.get(key) || []\n      const windowStart = nowMs - windowMs\n      const validTimestamps = timestamps.filter(t => t > windowStart)\n      \n      if (validTimestamps.length < limit) {\n        validTimestamps.push(nowMs)\n        history.set(key, validTimestamps)\n        return { \n          allowed: true, \n          remaining: limit - validTimestamps.length, \n          retryAfterMs: 0 \n        }\n      }\n      \n      const oldestTimestamp = validTimestamps[0]\n      return { \n        allowed: false, \n        remaining: 0, \n        retryAfterMs: oldestTimestamp + windowMs - nowMs \n      }\n    }\n  }\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { createRateLimiter } from './src/index.js'\n\ncheck(\"case_333b65f98a1d0871\", () => {\n  const rl1 = createRateLimiter({ limit: 1, windowMs: 1000 })\n  const res1 = rl1.allow('k1', 500)\n  const res2 = rl1.allow('k1', 500)\n  assert.equal(res2.allowed, false)\n  assert.equal(res2.retryAfterMs, 1000)\n})\n\ncheck(\"case_0cff7a185d219876\", () => {\n  const rl2 = createRateLimiter({ limit: 2, windowMs: 1000 })\n  rl2.allow('k2', 100)\n  rl2.allow('k2', 200)\n  const res3 = rl2.allow('k2', 1099)\n  assert.equal(res3.allowed, false)\n  assert.equal(res3.retryAfterMs, 1)\n})\n\ncheck(\"case_7eed6736c4566f71\", () => {\n  const rl3 = createRateLimiter({ limit: 1, windowMs: 1000 })\n  rl3.allow('k3', 1000)\n  const res4 = rl3.allow('k3', 2000)\n  assert.equal(res4.allowed, true)\n})\n\ncheck(\"case_dfee6c0df6e9e718\", () => {\n  const rl4 = createRateLimiter({ limit: 5, windowMs: 1000 })\n  rl4.allow('k4', 0)\n  rl4.allow('k4', -0)\n  const res5 = rl4.allow('k4', 0)\n  assert.equal(res5.allowed, true)\n})\n\ncheck(\"case_16e9e02654df3182\", () => {\n  const rl5 = createRateLimiter({ limit: 1, windowMs: 1000 })\n  rl5.allow('k5', 500)\n  const res6 = rl5.allow('k5', 1500)\n  assert.equal(res6.allowed, true)\n  const res7 = rl5.allow('k5', 1501)\n  assert.equal(res7.allowed, false)\n  assert.equal(res7.retryAfterMs, 999)\n})\n\ncheck(\"case_b585305501206a0c\", () => {\n  const rl6 = createRateLimiter({ limit: 1, windowMs: 1000 })\n  rl6.allow('k6', 1000)\n  const res8 = rl6.allow('k6', 1001)\n  assert.equal(res8.allowed, false)\n  assert.equal(res8.retryAfterMs, 999)\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "06-cron-next",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:02:14.789Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "INCOMPLETE",
+    "fastPath": false,
+    "reason": "INCOMPLETE: Could not execute audit challenge.",
+    "objections": [
+      "REJECT: input \"0 0 31 2 *\", new Date(\"2024-02-28T00:00:00Z\") returns \"2024-03-01T00:00:00Z\" instead of \"2025-03-31T00:00:00Z\" because the logic fails to handle invalid days in specific months correctly."
+    ],
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 2344,
+    "reviewTokens": 2055,
+    "allCalls": 4,
+    "allTokens": 4399,
+    "input": 1234,
+    "output": 1110,
+    "usage": {
+      "limit": 20000,
+      "total": 4399,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000822,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1073,
+          "maxOutputTokens": 1600,
+          "input": 772,
+          "cachedInput": 0,
+          "output": 598,
+          "total": 1370,
+          "costUsd": 0.000316,
+          "ms": 2189
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 772,
+          "maxOutputTokens": 1400,
+          "input": 462,
+          "cachedInput": 0,
+          "output": 512,
+          "total": 974,
+          "costUsd": 0.000251,
+          "ms": 2128
+        },
+        {
+          "role": "review",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1230,
+          "maxOutputTokens": 320,
+          "input": 893,
+          "cachedInput": 0,
+          "output": 99,
+          "total": 992,
+          "costUsd": 0.000129,
+          "ms": 35195
+        },
+        {
+          "role": "review_check",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1325,
+          "maxOutputTokens": 650,
+          "input": 996,
+          "cachedInput": 0,
+          "output": 67,
+          "total": 1063,
+          "costUsd": 0.000126,
+          "ms": 2168
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 772,
+          "cachedInput": 0,
+          "output": 598,
+          "total": 1370,
+          "calls": 1
+        },
+        "probe": {
+          "input": 462,
+          "cachedInput": 0,
+          "output": 512,
+          "total": 974,
+          "calls": 1
+        },
+        "review": {
+          "input": 893,
+          "cachedInput": 0,
+          "output": 99,
+          "total": 992,
+          "calls": 1
+        },
+        "review_check": {
+          "input": 996,
+          "cachedInput": 0,
+          "output": 67,
+          "total": 1063,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 76831,
+    "verdict": "verification_incomplete",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 9,
+          "offset": 344,
+          "op": "===",
+          "replacement": "!==",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (range === '*') {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 21,
+          "offset": 693,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "return Array.from(values).sort((a, b) => a - b);",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 34,
+          "offset": 1016,
+          "op": "!",
+          "replacement": "",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (!months.includes(d.getUTCMonth() + 1)) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 39,
+          "offset": 1195,
+          "op": "||",
+          "replacement": "&&",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (!days.includes(d.getUTCDate()) || !weekdays.includes(d.getUTCDay())) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 45,
+          "offset": 1410,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "d.setUTCHours(d.getUTCHours() + 1, 0, 0, 0);",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 49,
+          "offset": 1535,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "d.setUTCMinutes(d.getUTCMinutes() + 1);",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 5,
+        "survived": 1,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 5,
+        "diffSurvived": 1
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "c5375749d8d870f35919edbe9a1a6f6259c2bc55397ee969897a5fbfd30d9948",
+    "source": "export function nextCronRun(expr, fromDate) {\n  const parts = expr.trim().split(/\\s+/);\n  const parsePart = (part, max) => {\n    const values = new Set();\n    for (const segment of part.split(',')) {\n      const [range, stepStr] = segment.split('/');\n      const step = stepStr ? parseInt(stepStr, 10) : 1;\n      let start, end;\n      if (range === '*') {\n        start = 0;\n        end = max;\n      } else if (range.includes('-')) {\n        [start, end] = range.split('-').map(Number);\n      } else {\n        start = end = Number(range);\n      }\n      for (let i = start; i <= end; i += step) {\n        if (i <= max) values.add(i);\n      }\n    }\n    return Array.from(values).sort((a, b) => a - b);\n  };\n\n  const minutes = parsePart(parts[0], 59);\n  const hours = parsePart(parts[1], 23);\n  const days = parsePart(parts[2], 31);\n  const months = parsePart(parts[3], 12);\n  const weekdays = parsePart(parts[4], 6);\n\n  let d = new Date(fromDate.getTime() + 60_000);\n  d.setUTCSeconds(0, 0);\n\n  while (true) {\n    if (!months.includes(d.getUTCMonth() + 1)) {\n      d.setUTCMonth(d.getUTCMonth() + 1, 1);\n      d.setUTCHours(0, 0, 0, 0);\n      continue;\n    }\n    if (!days.includes(d.getUTCDate()) || !weekdays.includes(d.getUTCDay())) {\n      d.setUTCDate(d.getUTCDate() + 1);\n      d.setUTCHours(0, 0, 0, 0);\n      continue;\n    }\n    if (!hours.includes(d.getUTCHours())) {\n      d.setUTCHours(d.getUTCHours() + 1, 0, 0, 0);\n      continue;\n    }\n    if (!minutes.includes(d.getUTCMinutes())) {\n      d.setUTCMinutes(d.getUTCMinutes() + 1);\n      continue;\n    }\n    return d;\n  }\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { nextCronRun } from './src/index.js'\n\ncheck(\"case_70cb727a3c80892f\", () => {\n  const res1 = nextCronRun('* * * * *', new Date(Date.UTC(2025, 0, 1, 23, 59, 59, 999)))\n  assert.equal(res1.toISOString(), '2025-01-02T00:00:00.000Z')\n})\n\ncheck(\"case_b80c1ee8e1c7f2ef\", () => {\n  const res2 = nextCronRun('0 0 29 2 *', new Date(Date.UTC(2024, 1, 28, 0, 0, 0)))\n  assert.equal(res2.toISOString(), '2024-02-29T00:00:00.000Z')\n})\n\ncheck(\"case_892dffb216ae4b26\", () => {\n  const res3 = nextCronRun('0 0 1 1 *', new Date(Date.UTC(2024, 11, 31, 23, 59, 59)))\n  assert.equal(res3.toISOString(), '2025-01-01T00:00:00.000Z')\n})\n\ncheck(\"case_88dabac2068869ca\", () => {\n  const res4 = nextCronRun('*/10 0 1 1 *', new Date(Date.UTC(2025, 0, 1, 0, 5, 0)))\n  assert.equal(res4.toISOString(), '2025-01-01T00:10:00.000Z')\n})\n\ncheck(\"case_6b3e45581bde5132\", () => {\n  const res5 = nextCronRun('0 0 * * 0', new Date(Date.UTC(2025, 0, 4, 0, 0, 0)))\n  assert.equal(res5.toISOString(), '2025-01-05T00:00:00.000Z')\n})\n\ncheck(\"case_e87800c863704d48\", () => {\n  const res6 = nextCronRun('0 0 1-31/5 * *', new Date(Date.UTC(2025, 0, 26, 0, 0, 0)))\n  assert.equal(res6.toISOString(), '2025-01-31T00:00:00.000Z')\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "07-retry-after",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:02:24.030Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "REJECT",
+    "fastPath": false,
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "repairedFromReview": false,
+    "codeCalls": 4,
+    "codeTokens": 3456,
+    "reviewTokens": 0,
+    "allCalls": 4,
+    "allTokens": 3456,
+    "input": 2619,
+    "output": 837,
+    "usage": {
+      "limit": 20000,
+      "total": 3456,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000597,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 990,
+          "maxOutputTokens": 1600,
+          "input": 608,
+          "cachedInput": 0,
+          "output": 178,
+          "total": 786,
+          "costUsd": 0.000132,
+          "ms": 2150
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 845,
+          "maxOutputTokens": 1400,
+          "input": 475,
+          "cachedInput": 0,
+          "output": 362,
+          "total": 837,
+          "costUsd": 0.000192,
+          "ms": 2973
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1339,
+          "maxOutputTokens": 440,
+          "input": 843,
+          "cachedInput": 0,
+          "output": 99,
+          "total": 942,
+          "costUsd": 0.000124,
+          "ms": 1687
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1164,
+          "maxOutputTokens": 1800,
+          "input": 693,
+          "cachedInput": 0,
+          "output": 198,
+          "total": 891,
+          "costUsd": 0.000149,
+          "ms": 1539
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1301,
+          "cachedInput": 0,
+          "output": 376,
+          "total": 1677,
+          "calls": 2
+        },
+        "probe": {
+          "input": 475,
+          "cachedInput": 0,
+          "output": 362,
+          "total": 837,
+          "calls": 1
+        },
+        "validate": {
+          "input": 843,
+          "cachedInput": 0,
+          "output": 99,
+          "total": 942,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 8972,
+    "verdict": "probe_bug_unresolved",
+    "flags": [
+      "probe_unresolved"
+    ],
+    "probePassed": false,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "baseline_probe_check",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "validation"
+      },
+      {
+        "turn": 2,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 2,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "4eb4ec0638cd28798cf98796bce8d63f90ea8a55121b6d6b4ce9dd33b13ec9ee",
+    "source": "export function computeRetryDelay({ attempt = 1, baseMs = 1000, maxMs = 30000, retryAfter = null, nowMs = Date.now() }) {\n  let delay = null;\n\n  if (retryAfter !== null) {\n    const numeric = Number(retryAfter);\n    if (!isNaN(numeric) && isFinite(numeric) && numeric >= 0) {\n      delay = numeric * 1000;\n    } else {\n      const date = Date.parse(retryAfter);\n      if (!isNaN(date)) {\n        delay = Math.max(0, date - nowMs);\n      }\n    }\n  }\n\n  if (delay === null) {\n    delay = baseMs * Math.pow(2, attempt - 1);\n  }\n\n  return Math.min(delay, maxMs);\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { computeRetryDelay } from './src/index.js'\n\ncheck(\"case_bda20693bd92b5ab\", () => {\n  const res1 = computeRetryDelay({ attempt: 1, baseMs: 100, maxMs: 500, retryAfter: '-10' });\n  assert.strictEqual(res1, 100);\n})\n\ncheck(\"case_e2147c9c85919a49\", () => {\n  const now = Date.UTC(2026, 0, 1, 12, 0, 0);\n  const res2 = computeRetryDelay({ attempt: 1, baseMs: 100, maxMs: 1000, retryAfter: 'Thu, 01 Jan 2026 11:59:59 GMT', nowMs: now });\n  assert.strictEqual(res2, 0);\n})\n\ncheck(\"case_6c5f56ec2852ac56\", () => {\n  const res3 = computeRetryDelay({ attempt: 2, baseMs: 100, maxMs: 150, retryAfter: '200' });\n  assert.strictEqual(res3, 150);\n})\n\ncheck(\"case_ec967edd884c9805\", () => {\n  const res4 = computeRetryDelay({ attempt: 1, baseMs: 100, maxMs: 1000, retryAfter: '0' });\n  assert.strictEqual(res4, 0);\n})\n\ncheck(\"case_3568e5d8294f02f3\", () => {\n  const res6 = computeRetryDelay({ attempt: 3, baseMs: 100, maxMs: 1000 });\n  assert.strictEqual(res6, 400);\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "08-json-patch",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:02:39.318Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "REJECT",
+    "fastPath": false,
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "repairedFromReview": false,
+    "codeCalls": 7,
+    "codeTokens": 11150,
+    "reviewTokens": 0,
+    "allCalls": 7,
+    "allTokens": 11150,
+    "input": 7933,
+    "output": 3217,
+    "usage": {
+      "limit": 20000,
+      "total": 11150,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.002079,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1360,
+          "maxOutputTokens": 1600,
+          "input": 751,
+          "cachedInput": 0,
+          "output": 320,
+          "total": 1071,
+          "costUsd": 0.000203,
+          "ms": 1775
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1047,
+          "maxOutputTokens": 1400,
+          "input": 529,
+          "cachedInput": 0,
+          "output": 691,
+          "total": 1220,
+          "costUsd": 0.000329,
+          "ms": 2592
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 2400,
+          "maxOutputTokens": 550,
+          "input": 1622,
+          "cachedInput": 0,
+          "output": 149,
+          "total": 1771,
+          "costUsd": 0.000222,
+          "ms": 1671
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1812,
+          "maxOutputTokens": 1800,
+          "input": 1016,
+          "cachedInput": 0,
+          "output": 464,
+          "total": 1480,
+          "costUsd": 0.000287,
+          "ms": 2036
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 2228,
+          "maxOutputTokens": 1800,
+          "input": 1400,
+          "cachedInput": 0,
+          "output": 531,
+          "total": 1931,
+          "costUsd": 0.000352,
+          "ms": 2106
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 2159,
+          "maxOutputTokens": 1800,
+          "input": 1299,
+          "cachedInput": 0,
+          "output": 531,
+          "total": 1830,
+          "costUsd": 0.000342,
+          "ms": 2022
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 2198,
+          "maxOutputTokens": 1800,
+          "input": 1316,
+          "cachedInput": 0,
+          "output": 531,
+          "total": 1847,
+          "costUsd": 0.000344,
+          "ms": 1993
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 5782,
+          "cachedInput": 0,
+          "output": 2377,
+          "total": 8159,
+          "calls": 5
+        },
+        "probe": {
+          "input": 529,
+          "cachedInput": 0,
+          "output": 691,
+          "total": 1220,
+          "calls": 1
+        },
+        "validate": {
+          "input": 1622,
+          "cachedInput": 0,
+          "output": 149,
+          "total": 1771,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 15018,
+    "verdict": "probe_bug_unresolved",
+    "flags": [
+      "probe_unresolved"
+    ],
+    "probePassed": false,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "baseline_probe_check",
+        "passed": true,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "validation"
+      },
+      {
+        "turn": 2,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 2,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 3,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 3,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 4,
+        "kind": "invalid_edit"
+      },
+      {
+        "turn": 5,
+        "kind": "invalid_edit"
+      }
+    ],
+    "rollback": false,
+    "codeHash": "52075545be48d7b920fb919f2945f457d7d28088dbaf7b8cf3793478f1847894",
+    "source": "export function applyOps(obj, ops) {\n  const isForbidden = (key) => key === '__proto__' || key === 'constructor' || key === 'prototype';\n\n  const update = (current, pathParts, op, value) => {\n    const [head, ...tail] = pathParts;\n\n    if (isForbidden(head)) {\n      throw new Error('Forbidden path segment: ' + head);\n    }\n\n    if (tail.length === 0) {\n      if (op === 'set') {\n        const next = Array.isArray(current) ? [...current] : { ...(current || {}) };\n        next[head] = value;\n        return next;\n      } else if (op === 'delete') {\n        if (current == null || !(head in current)) return current;\n        const next = Array.isArray(current) ? [...current] : { ...current };\n        if (Array.isArray(next)) {\n          next.splice(Number(head), 1);\n        } else {\n          delete next[head];\n        }\n        return next;\n      } else if (op === 'append') {\n        const next = Array.isArray(current) ? [...current] : { ...(current || {}) };\n        const arr = Array.isArray(next[head]) ? [...next[head]] : [];\n        arr.push(value);\n        next[head] = arr;\n        return next;\n      }\n      return current;\n    }\n\n    const isNextArray = !isNaN(tail[0]) && Number.isInteger(Number(tail[0]));\n    const nextChild = (current && typeof current === 'object' && head in current) \n      ? current[head] \n      : (isNextArray ? [] : {});\n\n    const updatedChild = update(nextChild, tail, op, value);\n\n    if (updatedChild === nextChild) return current;\n\n    if (Array.isArray(current)) {\n      const next = [...current];\n      next[head] = updatedChild;\n      return next;\n    }\n    return { ...(current || {}), [head]: updatedChild };\n  };\n\n  return ops.reduce((acc, op) => {\n    const parts = op.path.split('.');\n    return update(acc, parts, op.op, op.value);\n  }, obj);\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { applyOps } from './src/index.js'\n\ncheck(\"case_04235b8e415c6998\", () => {\n  const frozen = Object.freeze({ a: { b: 1 } });\n  const res1 = applyOps(frozen, [{ op: 'set', path: 'a.c', value: 2 }]);\n  assert.deepEqual(res1, { a: { b: 1, c: 2 } });\n  assert.deepEqual(frozen, { a: { b: 1 } });\n})\n\ncheck(\"case_422b05b9c0e06fd4\", () => {\n  const res2 = applyOps({ a: { b: 1 } }, [{ op: 'delete', path: 'a.b' }]);\n  assert.deepEqual(res2, { a: {} });\n  const res3 = applyOps(res2, [{ op: 'delete', path: 'a.x.y' }]);\n  assert.deepEqual(res3, { a: {} });\n})\n\ncheck(\"case_c29827b57204ac65\", () => {\n  const res4 = applyOps({ a: [1] }, [{ op: 'append', path: 'a', value: 2 }]);\n  assert.deepEqual(res4, { a: [1, 2] });\n  const res5 = applyOps({}, [{ op: 'append', path: 'a.b', value: 1 }]);\n  assert.deepEqual(res5, { a: { b: [1] } });\n})\n\ncheck(\"case_5fe3455a43c2c72d\", () => {\n  const res6 = applyOps({ a: 1 }, [{ op: 'set', path: 'b.c.d', value: 0 }]);\n  assert.deepEqual(res6, { a: 1, b: { c: { d: 0 } } });\n  const res7 = applyOps(res6, [{ op: 'set', path: 'b.c.d', value: -0 }]);\n  assert.ok(Object.is(res7.b.c.d, -0));\n})\n\ncheck(\"case_534f8d6f90673985\", () => {\n  const res10 = applyOps({ a: [1] }, [\n    { op: 'append', path: 'a', value: 2 },\n    { op: 'delete', path: 'a.0' },\n    { op: 'set', path: 'a.0', value: 3 }\n  ]);\n  assert.deepEqual(res10, { a: [3, 2] });\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "09-bankers-round",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:02:46.171Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "fastPath": false,
+    "reason": "APPROVE: Audit challenge passed on candidate (objection refuted at 0 tokens).",
+    "objections": [
+      "REJECT: 1.005, actual 1.01 vs expected 1.00 (Math.round(100.5) results in 101, triggering the half-to-even logic incorrectly for values where floating-point representation is already slightly above the midpoint)."
+    ],
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 1323,
+    "reviewTokens": 955,
+    "allCalls": 4,
+    "allTokens": 2278,
+    "input": 917,
+    "output": 406,
+    "usage": {
+      "limit": 20000,
+      "total": 2278,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000395,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 885,
+          "maxOutputTokens": 1600,
+          "input": 490,
+          "cachedInput": 0,
+          "output": 161,
+          "total": 651,
+          "costUsd": 0.000113,
+          "ms": 1415
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 802,
+          "maxOutputTokens": 1400,
+          "input": 427,
+          "cachedInput": 0,
+          "output": 245,
+          "total": 672,
+          "costUsd": 0.000141,
+          "ms": 1386
+        },
+        {
+          "role": "review",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 707,
+          "maxOutputTokens": 320,
+          "input": 372,
+          "cachedInput": 0,
+          "output": 64,
+          "total": 436,
+          "costUsd": 0.000063,
+          "ms": 1248
+        },
+        {
+          "role": "review_check",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 794,
+          "maxOutputTokens": 650,
+          "input": 432,
+          "cachedInput": 0,
+          "output": 87,
+          "total": 519,
+          "costUsd": 0.000078,
+          "ms": 1221
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 490,
+          "cachedInput": 0,
+          "output": 161,
+          "total": 651,
+          "calls": 1
+        },
+        "probe": {
+          "input": 427,
+          "cachedInput": 0,
+          "output": 245,
+          "total": 672,
+          "calls": 1
+        },
+        "review": {
+          "input": 372,
+          "cachedInput": 0,
+          "output": 64,
+          "total": 436,
+          "calls": 1
+        },
+        "review_check": {
+          "input": 432,
+          "cachedInput": 0,
+          "output": 87,
+          "total": 519,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 6591,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 3,
+          "offset": 82,
+          "op": "*",
+          "replacement": "/",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const scaled = value * factor;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 6,
+          "offset": 164,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const diff = Math.abs(scaled - rounded);",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 7,
+          "offset": 214,
+          "op": "<",
+          "replacement": "<=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const isHalf = Math.abs(diff - 0.5) < 1e-12;",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 12,
+          "offset": 344,
+          "op": "===",
+          "replacement": "!==",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const even = (floor % 2 === 0) ? floor : ceil;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 13,
+          "offset": 394,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "return (even / factor) + 0;",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 16,
+          "offset": 434,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "return (rounded / factor) + 0;",
+          "status": "probe"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 4,
+        "survived": 2,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 4,
+        "diffSurvived": 2
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "b6bcdc85640f0d43e1cb87cfb99c885b810f99a1963ced2b04df4d324367693e",
+    "source": "export function roundBankers(value) {\n  const factor = 100;\n  const scaled = value * factor;\n  const rounded = Math.round(scaled);\n  \n  const diff = Math.abs(scaled - rounded);\n  const isHalf = Math.abs(diff - 0.5) < 1e-12;\n  \n  if (isHalf) {\n    const floor = Math.floor(scaled);\n    const ceil = Math.ceil(scaled);\n    const even = (floor % 2 === 0) ? floor : ceil;\n    return (even / factor) + 0;\n  }\n  \n  return (rounded / factor) + 0;\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { roundBankers } from './src/index.js'\n\ncheck(\"case_1b4eb3b1d106fcd0\", () => {\n  const res1 = roundBankers(-2.005);\n  assert.equal(res1, -2.00);\n  assert.ok(Object.is(res1, -2.00));\n})\n\ncheck(\"case_f31b36cd53d5c12e\", () => {\n  const res2 = roundBankers(-2.015);\n  assert.equal(res2, -2.02);\n  assert.ok(Object.is(res2, -2.02));\n})\n\ncheck(\"case_23de401b974af031\", () => {\n  const res3 = roundBankers(0);\n  assert.equal(res3, 0);\n  assert.ok(Object.is(res3, 0));\n})\n\ncheck(\"case_502b9168681d1c9f\", () => {\n  const res4 = roundBankers(-0);\n  assert.equal(res4, 0);\n  assert.ok(Object.is(res4, 0));\n})\n\ncheck(\"case_a59e6c6f66b930fd\", () => {\n  const res5 = roundBankers(Number.EPSILON);\n  assert.equal(res5, 0);\n})\n\ncheck(\"case_7c3f83cbbde28e4e\", () => {\n  const res6 = roundBankers(1.0000000000000002);\n  assert.equal(res6, 1.00);\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "10-path-sandbox",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:02:52.747Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "REJECT",
+    "fastPath": false,
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "repairedFromReview": false,
+    "codeCalls": 4,
+    "codeTokens": 3016,
+    "reviewTokens": 0,
+    "allCalls": 4,
+    "allTokens": 3016,
+    "input": 2407,
+    "output": 609,
+    "usage": {
+      "limit": 20000,
+      "total": 3016,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000484,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 932,
+          "maxOutputTokens": 1600,
+          "input": 427,
+          "cachedInput": 0,
+          "output": 138,
+          "total": 565,
+          "costUsd": 0.000098,
+          "ms": 1409
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 790,
+          "maxOutputTokens": 1400,
+          "input": 358,
+          "cachedInput": 0,
+          "output": 168,
+          "total": 526,
+          "costUsd": 0.000103,
+          "ms": 1369
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1744,
+          "maxOutputTokens": 550,
+          "input": 1002,
+          "cachedInput": 0,
+          "output": 125,
+          "total": 1127,
+          "costUsd": 0.00015,
+          "ms": 1480
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1267,
+          "maxOutputTokens": 1800,
+          "input": 620,
+          "cachedInput": 0,
+          "output": 178,
+          "total": 798,
+          "costUsd": 0.000133,
+          "ms": 1444
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1047,
+          "cachedInput": 0,
+          "output": 316,
+          "total": 1363,
+          "calls": 2
+        },
+        "probe": {
+          "input": 358,
+          "cachedInput": 0,
+          "output": 168,
+          "total": 526,
+          "calls": 1
+        },
+        "validate": {
+          "input": 1002,
+          "cachedInput": 0,
+          "output": 125,
+          "total": 1127,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 6320,
+    "verdict": "probe_bug_unresolved",
+    "flags": [
+      "probe_unresolved"
+    ],
+    "probePassed": false,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "baseline_probe_check",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "validation"
+      },
+      {
+        "turn": 2,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 2,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "2ec3d2c71b8b9cea7782cf751f1c2ff61dfaf5397693d5a1f55973d25148f276",
+    "source": "import path from 'node:path'\n\nexport function resolveSafePath(rootDir, userPath) {\n  if (typeof userPath !== 'string' || userPath.includes('\\0')) {\n    throw new Error('Invalid path: contains null bytes or non-string input')\n  }\n\n  const decodedPath = decodeURIComponent(userPath)\n  if (decodedPath.includes('\\0')) {\n    throw new Error('Invalid path: contains null bytes')\n  }\n\n  const absoluteRoot = path.resolve(rootDir)\n  const resolvedPath = path.resolve(absoluteRoot, decodedPath)\n\n  if (!resolvedPath.startsWith(absoluteRoot + path.sep) && resolvedPath !== absoluteRoot) {\n    throw new Error('Security Error: Path traversal attempt detected')\n  }\n\n  return resolvedPath\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { resolveSafePath } from './src/index.js'\n\ncheck(\"case_40e4ad886082cf1a\", () => {\n  assert.strictEqual(resolveSafePath('/var/www', 'app-secret/config.json'), null)\n})\n\ncheck(\"case_560f79615c95409b\", () => {\n  assert.strictEqual(resolveSafePath('/var/www', '%2e%2e/etc/passwd'), null)\n})\n\ncheck(\"case_1b5a80621779f2da\", () => {\n  const res = resolveSafePath('/var/www', 'docs/../docs/./file.txt');\n  assert.strictEqual(res, '/var/www/docs/file.txt')\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "11-interval-union",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:02:57.200Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "fastPath": true,
+    "reason": "Fast-path verified: public tests, 6 black-box regression cases, and 4/6 diff-targeted mutations passed with zero core survivors.",
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 1156,
+    "reviewTokens": 0,
+    "allCalls": 2,
+    "allTokens": 1156,
+    "input": 701,
+    "output": 455,
+    "usage": {
+      "limit": 20000,
+      "total": 1156,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000252,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 848,
+          "maxOutputTokens": 1600,
+          "input": 418,
+          "cachedInput": 0,
+          "output": 191,
+          "total": 609,
+          "costUsd": 0.000118,
+          "ms": 1405
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 676,
+          "maxOutputTokens": 1400,
+          "input": 283,
+          "cachedInput": 0,
+          "output": 264,
+          "total": 547,
+          "costUsd": 0.000134,
+          "ms": 1503
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 418,
+          "cachedInput": 0,
+          "output": 191,
+          "total": 609,
+          "calls": 1
+        },
+        "probe": {
+          "input": 283,
+          "cachedInput": 0,
+          "output": 264,
+          "total": 547,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 4188,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 2,
+          "offset": 48,
+          "op": "||",
+          "replacement": "&&",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (!slots || slots.length === 0) return [];",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 4,
+          "offset": 138,
+          "op": "||",
+          "replacement": "&&",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const sorted = [...slots].sort((a, b) => a[0] - b[0] || a[1] - b[1]);",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 8,
+          "offset": 230,
+          "op": ">",
+          "replacement": ">=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (start > end) throw new RangeError('Invalid interval: start > end');",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 11,
+          "offset": 348,
+          "op": ">",
+          "replacement": ">=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (result.length > 0) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 12,
+          "offset": 395,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const last = result[result.length - 1];",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 13,
+          "offset": 417,
+          "op": "<=",
+          "replacement": "<",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (start <= last[1]) {",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 4,
+        "survived": 2,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 4,
+        "diffSurvived": 2
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "90e2d52f86dd033694ccabe858727c2a541cb709e9234cee034464028f955aa2",
+    "source": "export function mergeSlots(slots) {\n  if (!slots || slots.length === 0) return [];\n\n  const sorted = [...slots].sort((a, b) => a[0] - b[0] || a[1] - b[1]);\n  const result = [];\n\n  for (const [start, end] of sorted) {\n    if (start > end) throw new RangeError('Invalid interval: start > end');\n    if (start === end) continue;\n\n    if (result.length > 0) {\n      const last = result[result.length - 1];\n      if (start <= last[1]) {\n        last[1] = Math.max(last[1], end);\n        continue;\n      }\n    }\n    result.push([start, end]);\n  }\n\n  return result;\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { mergeSlots } from './src/index.js'\n\ncheck(\"case_680d4938accae5cf\", () => {\n  assert.deepEqual(mergeSlots([[1, 2], [2, 3]]), [[1, 3]]);\n})\n\ncheck(\"case_7923b874260397fa\", () => {\n  assert.deepEqual(mergeSlots([[5, 5], [1, 2]]), [[1, 2]]);\n})\n\ncheck(\"case_fd8313ba03086c76\", () => {\n  assert.throws(() => mergeSlots([[5, 2]]), RangeError);\n})\n\ncheck(\"case_d0e029d9a4d31812\", () => {\n  const res = mergeSlots([[-0, 1], [1, 2]]);\n  assert.deepEqual(res, [[-0, 2]]);\n})\n\ncheck(\"case_65c01bc7ad63189d\", () => {\n  const d1 = Date.UTC(2023, 0, 1);\n  const d2 = Date.UTC(2023, 0, 2);\n  assert.deepEqual(mergeSlots([[d1, d2], [d2, d2 + 1000]]), [[d1, d2 + 1000]]);\n})\n\ncheck(\"case_a89db3d21e16ab76\", () => {\n  const input = [[10, 20], [1, 5]];\n  const output = mergeSlots(input);\n  assert.deepEqual(input, [[10, 20], [1, 5]]);\n  assert.deepEqual(output, [[1, 5], [10, 20]]);\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "12-weighted-median",
+    "model": "gemini-3.1-flash-lite",
+    "budget": 20000,
+    "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+    "build": "2e25bc2044c122414d30b1b551cb484285ff428172e958f4ae64fa8485406bdd",
+    "utc": "2026-12-18T08:03:03.001Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "fastPath": true,
+    "reason": "Fast-path verified: public tests, 5 black-box regression cases, and 5/6 diff-targeted mutations passed with zero core survivors.",
+    "repairedFromReview": false,
+    "codeCalls": 3,
+    "codeTokens": 1614,
+    "reviewTokens": 0,
+    "allCalls": 3,
+    "allTokens": 1614,
+    "input": 1192,
+    "output": 422,
+    "usage": {
+      "limit": 20000,
+      "total": 1614,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000288,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 776,
+          "maxOutputTokens": 1600,
+          "input": 377,
+          "cachedInput": 0,
+          "output": 188,
+          "total": 565,
+          "costUsd": 0.000113,
+          "ms": 1432
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 679,
+          "maxOutputTokens": 1400,
+          "input": 282,
+          "cachedInput": 0,
+          "output": 198,
+          "total": 480,
+          "costUsd": 0.000107,
+          "ms": 1412
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "forecast": 1072,
+          "maxOutputTokens": 290,
+          "input": 533,
+          "cachedInput": 0,
+          "output": 36,
+          "total": 569,
+          "costUsd": 0.000068,
+          "ms": 1331
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 377,
+          "cachedInput": 0,
+          "output": 188,
+          "total": 565,
+          "calls": 1
+        },
+        "probe": {
+          "input": 282,
+          "cachedInput": 0,
+          "output": 198,
+          "total": 480,
+          "calls": 1
+        },
+        "validate": {
+          "input": 533,
+          "cachedInput": 0,
+          "output": 36,
+          "total": 569,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 5536,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 6,
+          "offset": 134,
+          "op": "<",
+          "replacement": "<=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (weight < 0) throw new RangeError('Negative weight');",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 7,
+          "offset": 195,
+          "op": ">",
+          "replacement": ">=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (weight > 0) {",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 13,
+          "offset": 298,
+          "op": "===",
+          "replacement": "!==",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (totalWeight === 0) return null;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 15,
+          "offset": 350,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "filtered.sort((a, b) => a[0] - b[0]);",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 17,
+          "offset": 389,
+          "op": "/",
+          "replacement": "*",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const target = totalWeight / 2;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 22,
+          "offset": 524,
+          "op": ">=",
+          "replacement": ">",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (cumulativeWeight >= target) {",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 5,
+        "survived": 1,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 5,
+        "diffSurvived": 1
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "baseline_probe_check",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "validation"
+      }
+    ],
+    "rollback": false,
+    "codeHash": "91b1ac39038b250c2fdf6135dca3f7961d87949080227664d06ac2333c9be020",
+    "source": "export function median(pairs) {\n  const filtered = [];\n  let totalWeight = 0;\n\n  for (const [value, weight] of pairs) {\n    if (weight < 0) throw new RangeError('Negative weight');\n    if (weight > 0) {\n      filtered.push([value, weight]);\n      totalWeight += weight;\n    }\n  }\n\n  if (totalWeight === 0) return null;\n\n  filtered.sort((a, b) => a[0] - b[0]);\n\n  const target = totalWeight / 2;\n  let cumulativeWeight = 0;\n\n  for (const [value, weight] of filtered) {\n    cumulativeWeight += weight;\n    if (cumulativeWeight >= target) {\n      return value;\n    }\n  }\n\n  return null;\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { median } from './src/index.js'\n\ncheck(\"case_e136bdb5f316f208\", () => {\n  const r2 = median([[1, 0], [2, 0]]);\n  assert.strictEqual(r2, null);\n})\n\ncheck(\"case_8e83553750c3f0e1\", () => {\n  const r3 = median([[1, 0.5], [2, 0.5]]);\n  assert.strictEqual(r3, 1);\n})\n\ncheck(\"case_685624c8cfa53fbd\", () => {\n  const r4 = median([[-0, 1], [0, 1]]);\n  assert.strictEqual(r4, -0);\n})\n\ncheck(\"case_31cd962672cb77c1\", () => {\n  const r5 = median([[Number.MAX_VALUE, 1], [Number.MIN_VALUE, 1]]);\n  assert.strictEqual(r5, Number.MIN_VALUE);\n})\n\ncheck(\"case_9de08e316eebd2c3\", () => {\n  const r6 = median([[1, 1], [1, 1]]);\n  assert.strictEqual(r6, 1);\n})\n"
+  }
+]

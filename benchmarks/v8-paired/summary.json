@@ -1,0 +1,957 @@
+{
+  "suiteName": "main",
+  "versions": [
+    "v7",
+    "v8"
+  ],
+  "roundsByTask": [
+    {
+      "taskId": "01-semver-sort",
+      "v7": [
+        {
+          "round": 1,
+          "public": false,
+          "hidden": false,
+          "decision": "REJECT",
+          "allTokens": 5288
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": false,
+          "decision": "APPROVE",
+          "allTokens": 1990
+        }
+      ]
+    },
+    {
+      "taskId": "02-csv-parser",
+      "v7": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "APPROVE",
+          "allTokens": 4477
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "REJECT",
+          "allTokens": 7002
+        }
+      ]
+    },
+    {
+      "taskId": "03-rate-limiter",
+      "v7": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "INCOMPLETE",
+          "allTokens": 5801
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "APPROVE",
+          "allTokens": 1798
+        }
+      ]
+    },
+    {
+      "taskId": "06-cron-next",
+      "v7": [
+        {
+          "round": 1,
+          "public": false,
+          "hidden": false,
+          "decision": "REJECT",
+          "allTokens": 6591
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "REJECT",
+          "allTokens": 12160
+        }
+      ]
+    },
+    {
+      "taskId": "07-retry-after",
+      "v7": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": false,
+          "decision": "APPROVE",
+          "allTokens": 5352
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "APPROVE",
+          "allTokens": 3579
+        }
+      ]
+    },
+    {
+      "taskId": "08-json-patch",
+      "v7": [
+        {
+          "round": 1,
+          "public": false,
+          "hidden": false,
+          "decision": "REJECT",
+          "allTokens": 5368
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "REJECT",
+          "allTokens": 6541
+        }
+      ]
+    },
+    {
+      "taskId": "09-bankers-round",
+      "v7": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": false,
+          "decision": "INCOMPLETE",
+          "allTokens": 7442
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": false,
+          "decision": "APPROVE",
+          "allTokens": 1371
+        }
+      ]
+    },
+    {
+      "taskId": "10-path-sandbox",
+      "v7": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": false,
+          "decision": "APPROVE",
+          "allTokens": 4453
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "APPROVE",
+          "allTokens": 3325
+        }
+      ]
+    },
+    {
+      "taskId": "11-interval-union",
+      "v7": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "APPROVE",
+          "allTokens": 3314
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "APPROVE",
+          "allTokens": 1202
+        }
+      ]
+    },
+    {
+      "taskId": "12-weighted-median",
+      "v7": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "APPROVE",
+          "allTokens": 6102
+        }
+      ],
+      "v8": [
+        {
+          "round": 1,
+          "public": true,
+          "hidden": true,
+          "decision": "APPROVE",
+          "allTokens": 1538
+        }
+      ]
+    }
+  ],
+  "build": "22ee5a30d231012b76fc54c278fce9c9da46ceb9c31b7797b65bbdac4534f1e0",
+  "builds": {
+    "v7": "e7a75f28d59dca392be2115ede1c3469d518b3ed9eeb038cac2627ad44d0f261",
+    "v8": "22ee5a30d231012b76fc54c278fce9c9da46ceb9c31b7797b65bbdac4534f1e0"
+  },
+  "model": "gemma-4-26b-a4b-it",
+  "budget": 20000,
+  "suite": "25566ba23fe39cbc7abaceca4fa89b900f9a510e559d6d4b83f0c1f89c7f7731",
+  "rounds": 1,
+  "overall": {
+    "v7": {
+      "runs": 10,
+      "public": 7,
+      "original": 7,
+      "hidden": 4,
+      "approvedClean": 3,
+      "falseApprovals": [
+        "1/07-retry-after",
+        "1/10-path-sandbox"
+      ],
+      "falseRejections": [],
+      "incomplete": [
+        "1/03-rate-limiter",
+        "1/09-bankers-round"
+      ],
+      "exceededIncludingReview": 0,
+      "testWrites": 0,
+      "rollbacks": 0,
+      "reviewRepairs": 0,
+      "fastPathApprovals": 3,
+      "codeTokens": {
+        "total": 50717,
+        "mean": 5071.7
+      },
+      "reviewTokens": {
+        "total": 3471,
+        "mean": 347.1
+      },
+      "allTokens": {
+        "total": 54188,
+        "mean": 5418.8
+      },
+      "codeCalls": {
+        "total": 37,
+        "mean": 3.7
+      },
+      "allCalls": {
+        "total": 41,
+        "mean": 4.1
+      },
+      "input": {
+        "total": 34136,
+        "mean": 3413.6
+      },
+      "output": {
+        "total": 16581,
+        "mean": 1658.1
+      },
+      "tokensPerCleanApproval": 18062.67,
+      "approved": 5,
+      "passedBoth": 4,
+      "cleanIncomplete": [
+        "1/03-rate-limiter"
+      ],
+      "budgetStops": [],
+      "failedHidden": [
+        "1/01-semver-sort",
+        "1/06-cron-next",
+        "1/07-retry-after",
+        "1/08-json-patch",
+        "1/09-bankers-round",
+        "1/10-path-sandbox"
+      ],
+      "failedPublic": [
+        "1/01-semver-sort",
+        "1/06-cron-next",
+        "1/08-json-patch"
+      ],
+      "maxTokensIncludingReview": 7442,
+      "byRole": {
+        "coder": {
+          "calls": 22,
+          "tokens": 34481
+        },
+        "probe": {
+          "calls": 11,
+          "tokens": 10581
+        },
+        "validate": {
+          "calls": 4,
+          "tokens": 5655
+        },
+        "review": {
+          "calls": 3,
+          "tokens": 1782
+        },
+        "review_check": {
+          "calls": 1,
+          "tokens": 1689
+        }
+      },
+      "mutations": {
+        "total": 36,
+        "killed": 32,
+        "survived": 4,
+        "inconclusive": 0
+      }
+    },
+    "v8": {
+      "runs": 10,
+      "public": 10,
+      "original": 10,
+      "hidden": 8,
+      "approvedClean": 5,
+      "falseApprovals": [
+        "1/01-semver-sort",
+        "1/09-bankers-round"
+      ],
+      "falseRejections": [
+        "1/02-csv-parser",
+        "1/06-cron-next",
+        "1/08-json-patch"
+      ],
+      "incomplete": [],
+      "exceededIncludingReview": 0,
+      "testWrites": 0,
+      "rollbacks": 0,
+      "reviewRepairs": 0,
+      "fastPathApprovals": 6,
+      "codeTokens": {
+        "total": 40002,
+        "mean": 4000.2
+      },
+      "reviewTokens": {
+        "total": 504,
+        "mean": 50.4
+      },
+      "allTokens": {
+        "total": 40506,
+        "mean": 4050.6
+      },
+      "codeCalls": {
+        "total": 33,
+        "mean": 3.3
+      },
+      "allCalls": {
+        "total": 34,
+        "mean": 3.4
+      },
+      "input": {
+        "total": 26244,
+        "mean": 2624.4
+      },
+      "output": {
+        "total": 13758,
+        "mean": 1375.8
+      },
+      "tokensPerCleanApproval": 8101.2,
+      "approved": 7,
+      "passedBoth": 8,
+      "cleanIncomplete": [],
+      "budgetStops": [],
+      "failedHidden": [
+        "1/01-semver-sort",
+        "1/09-bankers-round"
+      ],
+      "failedPublic": [],
+      "maxTokensIncludingReview": 12160,
+      "byRole": {
+        "coder": {
+          "calls": 17,
+          "tokens": 25007
+        },
+        "probe": {
+          "calls": 10,
+          "tokens": 7325
+        },
+        "validate": {
+          "calls": 6,
+          "tokens": 7670
+        },
+        "review": {
+          "calls": 1,
+          "tokens": 504
+        }
+      },
+      "mutations": {
+        "total": 42,
+        "killed": 36,
+        "survived": 6,
+        "inconclusive": 0
+      }
+    },
+    "v8VsV7SavingsPercent": {
+      "allTokens": 25.25,
+      "codeTokens": 21.13,
+      "allCalls": 17.07,
+      "codeCalls": 10.81,
+      "input": 23.12
+    }
+  },
+  "originalEight": {
+    "v7": {
+      "runs": 8,
+      "public": 5,
+      "original": 5,
+      "hidden": 2,
+      "approvedClean": 1,
+      "falseApprovals": [
+        "1/07-retry-after",
+        "1/10-path-sandbox"
+      ],
+      "falseRejections": [],
+      "incomplete": [
+        "1/03-rate-limiter",
+        "1/09-bankers-round"
+      ],
+      "exceededIncludingReview": 0,
+      "testWrites": 0,
+      "rollbacks": 0,
+      "reviewRepairs": 0,
+      "fastPathApprovals": 3,
+      "codeTokens": {
+        "total": 42297,
+        "mean": 5287.13
+      },
+      "reviewTokens": {
+        "total": 2475,
+        "mean": 309.38
+      },
+      "allTokens": {
+        "total": 44772,
+        "mean": 5596.5
+      },
+      "codeCalls": {
+        "total": 29,
+        "mean": 3.63
+      },
+      "allCalls": {
+        "total": 31,
+        "mean": 3.88
+      },
+      "input": {
+        "total": 27809,
+        "mean": 3476.13
+      },
+      "output": {
+        "total": 14488,
+        "mean": 1811
+      },
+      "tokensPerCleanApproval": 44772,
+      "approved": 3,
+      "passedBoth": 2,
+      "cleanIncomplete": [
+        "1/03-rate-limiter"
+      ],
+      "budgetStops": [],
+      "failedHidden": [
+        "1/01-semver-sort",
+        "1/06-cron-next",
+        "1/07-retry-after",
+        "1/08-json-patch",
+        "1/09-bankers-round",
+        "1/10-path-sandbox"
+      ],
+      "failedPublic": [
+        "1/01-semver-sort",
+        "1/06-cron-next",
+        "1/08-json-patch"
+      ],
+      "maxTokensIncludingReview": 7442,
+      "byRole": {
+        "coder": {
+          "calls": 18,
+          "tokens": 29954
+        },
+        "probe": {
+          "calls": 8,
+          "tokens": 7955
+        },
+        "validate": {
+          "calls": 3,
+          "tokens": 4388
+        },
+        "review": {
+          "calls": 1,
+          "tokens": 786
+        },
+        "review_check": {
+          "calls": 1,
+          "tokens": 1689
+        }
+      },
+      "mutations": {
+        "total": 24,
+        "killed": 22,
+        "survived": 2,
+        "inconclusive": 0
+      }
+    },
+    "v8": {
+      "runs": 8,
+      "public": 8,
+      "original": 8,
+      "hidden": 6,
+      "approvedClean": 3,
+      "falseApprovals": [
+        "1/01-semver-sort",
+        "1/09-bankers-round"
+      ],
+      "falseRejections": [
+        "1/02-csv-parser",
+        "1/06-cron-next",
+        "1/08-json-patch"
+      ],
+      "incomplete": [],
+      "exceededIncludingReview": 0,
+      "testWrites": 0,
+      "rollbacks": 0,
+      "reviewRepairs": 0,
+      "fastPathApprovals": 5,
+      "codeTokens": {
+        "total": 37766,
+        "mean": 4720.75
+      },
+      "reviewTokens": {
+        "total": 0,
+        "mean": 0
+      },
+      "allTokens": {
+        "total": 37766,
+        "mean": 4720.75
+      },
+      "codeCalls": {
+        "total": 29,
+        "mean": 3.63
+      },
+      "allCalls": {
+        "total": 29,
+        "mean": 3.63
+      },
+      "input": {
+        "total": 24884,
+        "mean": 3110.5
+      },
+      "output": {
+        "total": 12882,
+        "mean": 1610.25
+      },
+      "tokensPerCleanApproval": 12588.67,
+      "approved": 5,
+      "passedBoth": 6,
+      "cleanIncomplete": [],
+      "budgetStops": [],
+      "failedHidden": [
+        "1/01-semver-sort",
+        "1/09-bankers-round"
+      ],
+      "failedPublic": [],
+      "maxTokensIncludingReview": 12160,
+      "byRole": {
+        "coder": {
+          "calls": 15,
+          "tokens": 23765
+        },
+        "probe": {
+          "calls": 8,
+          "tokens": 6331
+        },
+        "validate": {
+          "calls": 6,
+          "tokens": 7670
+        }
+      },
+      "mutations": {
+        "total": 30,
+        "killed": 26,
+        "survived": 4,
+        "inconclusive": 0
+      }
+    },
+    "v8VsV7SavingsPercent": {
+      "allTokens": 15.65,
+      "codeTokens": 10.71,
+      "allCalls": 6.45,
+      "codeCalls": 0,
+      "input": 10.52
+    }
+  },
+  "newTwo": {
+    "v7": {
+      "runs": 2,
+      "public": 2,
+      "original": 2,
+      "hidden": 2,
+      "approvedClean": 2,
+      "falseApprovals": [],
+      "falseRejections": [],
+      "incomplete": [],
+      "exceededIncludingReview": 0,
+      "testWrites": 0,
+      "rollbacks": 0,
+      "reviewRepairs": 0,
+      "fastPathApprovals": 0,
+      "codeTokens": {
+        "total": 8420,
+        "mean": 4210
+      },
+      "reviewTokens": {
+        "total": 996,
+        "mean": 498
+      },
+      "allTokens": {
+        "total": 9416,
+        "mean": 4708
+      },
+      "codeCalls": {
+        "total": 8,
+        "mean": 4
+      },
+      "allCalls": {
+        "total": 10,
+        "mean": 5
+      },
+      "input": {
+        "total": 6327,
+        "mean": 3163.5
+      },
+      "output": {
+        "total": 2093,
+        "mean": 1046.5
+      },
+      "tokensPerCleanApproval": 4708,
+      "approved": 2,
+      "passedBoth": 2,
+      "cleanIncomplete": [],
+      "budgetStops": [],
+      "failedHidden": [],
+      "failedPublic": [],
+      "maxTokensIncludingReview": 6102,
+      "byRole": {
+        "coder": {
+          "calls": 4,
+          "tokens": 4527
+        },
+        "probe": {
+          "calls": 3,
+          "tokens": 2626
+        },
+        "review": {
+          "calls": 2,
+          "tokens": 996
+        },
+        "validate": {
+          "calls": 1,
+          "tokens": 1267
+        }
+      },
+      "mutations": {
+        "total": 12,
+        "killed": 10,
+        "survived": 2,
+        "inconclusive": 0
+      }
+    },
+    "v8": {
+      "runs": 2,
+      "public": 2,
+      "original": 2,
+      "hidden": 2,
+      "approvedClean": 2,
+      "falseApprovals": [],
+      "falseRejections": [],
+      "incomplete": [],
+      "exceededIncludingReview": 0,
+      "testWrites": 0,
+      "rollbacks": 0,
+      "reviewRepairs": 0,
+      "fastPathApprovals": 1,
+      "codeTokens": {
+        "total": 2236,
+        "mean": 1118
+      },
+      "reviewTokens": {
+        "total": 504,
+        "mean": 252
+      },
+      "allTokens": {
+        "total": 2740,
+        "mean": 1370
+      },
+      "codeCalls": {
+        "total": 4,
+        "mean": 2
+      },
+      "allCalls": {
+        "total": 5,
+        "mean": 2.5
+      },
+      "input": {
+        "total": 1360,
+        "mean": 680
+      },
+      "output": {
+        "total": 876,
+        "mean": 438
+      },
+      "tokensPerCleanApproval": 1370,
+      "approved": 2,
+      "passedBoth": 2,
+      "cleanIncomplete": [],
+      "budgetStops": [],
+      "failedHidden": [],
+      "failedPublic": [],
+      "maxTokensIncludingReview": 1538,
+      "byRole": {
+        "coder": {
+          "calls": 2,
+          "tokens": 1242
+        },
+        "probe": {
+          "calls": 2,
+          "tokens": 994
+        },
+        "review": {
+          "calls": 1,
+          "tokens": 504
+        }
+      },
+      "mutations": {
+        "total": 12,
+        "killed": 10,
+        "survived": 2,
+        "inconclusive": 0
+      }
+    },
+    "v8VsV7SavingsPercent": {
+      "allTokens": 70.9,
+      "codeTokens": 73.44,
+      "allCalls": 50,
+      "codeCalls": 50,
+      "input": 78.5
+    }
+  },
+  "byRound": [
+    {
+      "v7": {
+        "runs": 10,
+        "public": 7,
+        "original": 7,
+        "hidden": 4,
+        "approvedClean": 3,
+        "falseApprovals": [
+          "1/07-retry-after",
+          "1/10-path-sandbox"
+        ],
+        "falseRejections": [],
+        "incomplete": [
+          "1/03-rate-limiter",
+          "1/09-bankers-round"
+        ],
+        "exceededIncludingReview": 0,
+        "testWrites": 0,
+        "rollbacks": 0,
+        "reviewRepairs": 0,
+        "fastPathApprovals": 3,
+        "codeTokens": {
+          "total": 50717,
+          "mean": 5071.7
+        },
+        "reviewTokens": {
+          "total": 3471,
+          "mean": 347.1
+        },
+        "allTokens": {
+          "total": 54188,
+          "mean": 5418.8
+        },
+        "codeCalls": {
+          "total": 37,
+          "mean": 3.7
+        },
+        "allCalls": {
+          "total": 41,
+          "mean": 4.1
+        },
+        "input": {
+          "total": 34136,
+          "mean": 3413.6
+        },
+        "output": {
+          "total": 16581,
+          "mean": 1658.1
+        },
+        "tokensPerCleanApproval": 18062.67,
+        "approved": 5,
+        "passedBoth": 4,
+        "cleanIncomplete": [
+          "1/03-rate-limiter"
+        ],
+        "budgetStops": [],
+        "failedHidden": [
+          "1/01-semver-sort",
+          "1/06-cron-next",
+          "1/07-retry-after",
+          "1/08-json-patch",
+          "1/09-bankers-round",
+          "1/10-path-sandbox"
+        ],
+        "failedPublic": [
+          "1/01-semver-sort",
+          "1/06-cron-next",
+          "1/08-json-patch"
+        ],
+        "maxTokensIncludingReview": 7442,
+        "byRole": {
+          "coder": {
+            "calls": 22,
+            "tokens": 34481
+          },
+          "probe": {
+            "calls": 11,
+            "tokens": 10581
+          },
+          "validate": {
+            "calls": 4,
+            "tokens": 5655
+          },
+          "review": {
+            "calls": 3,
+            "tokens": 1782
+          },
+          "review_check": {
+            "calls": 1,
+            "tokens": 1689
+          }
+        },
+        "mutations": {
+          "total": 36,
+          "killed": 32,
+          "survived": 4,
+          "inconclusive": 0
+        }
+      },
+      "v8": {
+        "runs": 10,
+        "public": 10,
+        "original": 10,
+        "hidden": 8,
+        "approvedClean": 5,
+        "falseApprovals": [
+          "1/01-semver-sort",
+          "1/09-bankers-round"
+        ],
+        "falseRejections": [
+          "1/02-csv-parser",
+          "1/06-cron-next",
+          "1/08-json-patch"
+        ],
+        "incomplete": [],
+        "exceededIncludingReview": 0,
+        "testWrites": 0,
+        "rollbacks": 0,
+        "reviewRepairs": 0,
+        "fastPathApprovals": 6,
+        "codeTokens": {
+          "total": 40002,
+          "mean": 4000.2
+        },
+        "reviewTokens": {
+          "total": 504,
+          "mean": 50.4
+        },
+        "allTokens": {
+          "total": 40506,
+          "mean": 4050.6
+        },
+        "codeCalls": {
+          "total": 33,
+          "mean": 3.3
+        },
+        "allCalls": {
+          "total": 34,
+          "mean": 3.4
+        },
+        "input": {
+          "total": 26244,
+          "mean": 2624.4
+        },
+        "output": {
+          "total": 13758,
+          "mean": 1375.8
+        },
+        "tokensPerCleanApproval": 8101.2,
+        "approved": 7,
+        "passedBoth": 8,
+        "cleanIncomplete": [],
+        "budgetStops": [],
+        "failedHidden": [
+          "1/01-semver-sort",
+          "1/09-bankers-round"
+        ],
+        "failedPublic": [],
+        "maxTokensIncludingReview": 12160,
+        "byRole": {
+          "coder": {
+            "calls": 17,
+            "tokens": 25007
+          },
+          "probe": {
+            "calls": 10,
+            "tokens": 7325
+          },
+          "validate": {
+            "calls": 6,
+            "tokens": 7670
+          },
+          "review": {
+            "calls": 1,
+            "tokens": 504
+          }
+        },
+        "mutations": {
+          "total": 42,
+          "killed": 36,
+          "survived": 6,
+          "inconclusive": 0
+        }
+      },
+      "v8VsV7SavingsPercent": {
+        "allTokens": 25.25,
+        "codeTokens": 21.13,
+        "allCalls": 17.07,
+        "codeCalls": 10.81,
+        "input": 23.12
+      }
+    }
+  ]
+}

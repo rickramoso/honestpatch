@@ -1,0 +1,45 @@
+diff --git a/src/index.js b/src/index.js
+index 1b2a642..31ade71 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -1,15 +1,29 @@
+-// Naive mutable deep patch
++const forbidden = new Set(['__proto__', 'constructor', 'prototype'])
++
+ export function applyOps(obj, ops) {
+-  for (const op of ops) {
+-    const parts = op.path.split('.')
+-    let cur = obj
+-    for (let i = 0; i < parts.length - 1; i++) {
+-      cur = cur[parts[i]]
++  const result = structuredClone(obj)
++  for (const { op, path, value } of ops) {
++    const parts = path.split('.')
++    if (parts.some(part => forbidden.has(part))) throw new Error('Forbidden path segment')
++    const key = parts.pop()
++    let parent = result
++    for (const part of parts) {
++      if (!Object.hasOwn(parent, part) || !parent[part] || typeof parent[part] !== 'object') {
++        if (op === 'delete') {
++          parent = null
++          break
++        }
++        parent[part] = {}
++      }
++      parent = parent[part]
++    }
++    if (!parent) continue
++    if (op === 'set') parent[key] = structuredClone(value)
++    else if (op === 'delete') delete parent[key]
++    else if (op === 'append') {
++      if (!Object.hasOwn(parent, key) || !Array.isArray(parent[key])) parent[key] = []
++      parent[key].push(structuredClone(value))
+     }
+-    const last = parts[parts.length - 1]
+-    if (op.op === 'set') cur[last] = op.value
+-    else if (op.op === 'delete') delete cur[last]
+-    else if (op.op === 'append') cur[last].push(op.value)
+   }
+-  return obj
++  return result
+ }

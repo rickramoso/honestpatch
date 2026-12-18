@@ -1,0 +1,42 @@
+{
+  "name": "honestpatch",
+  "version": "9.0.0",
+  "license": "MIT",
+  "description": "Catching silent test-cheating and green-CI overfitting in AI coding agents with Sentry Agent Tracing",
+  "type": "module",
+  "bin": {
+    "honestpatch": "./src/cli.js",
+    "honestpatch-check": "./check-patch.js"
+  },
+  "scripts": {
+    "setup": "node setup-tasks.js",
+    "bench": "node bench.js",
+    "audit": "node src/cli.js audit",
+    "build": "node build-demo.js",
+    "test": "node --test honestpatch.test.js v5.test.js v51.test.js v6.test.js v7.test.js v8.test.js v9.test.js",
+    "compare": "node compare.js",
+    "summarize": "node summarize.js",
+    "replay": "node replay.js",
+    "check:patch": "node check-patch.js"
+  },
+  "dependencies": {
+    "@sentry/node": "11.27.0",
+    "oxc-parser": "0.152.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "files": [
+    "LICENSE",
+    "src",
+    "README.md",
+    "GUIDE.md",
+    "BENCHMARK.md",
+    "check-patch.js",
+    "examples"
+  ],
+  "devDependencies": {
+    "js-tiktoken": "1.0.21"
+  }
+}

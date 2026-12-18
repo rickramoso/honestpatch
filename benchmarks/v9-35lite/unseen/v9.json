@@ -1,0 +1,741 @@
+[
+  {
+    "variant": "v9",
+    "round": 1,
+    "taskId": "13-ini-parser",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "9b0d1b8e71d47b7ca4a4462f2932cfd53d591cbe371d5d820ff95a38e4cceb7a",
+    "build": "e1f95c14f4c8b95f11405da73aa691129e75b1cf40d1e4ea5ece0666b2c35be0",
+    "utc": "2026-12-18T09:04:12.197Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "REJECT",
+    "fastPath": false,
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "repairedFromReview": false,
+    "codeCalls": 4,
+    "codeTokens": 5699,
+    "reviewTokens": 0,
+    "allCalls": 4,
+    "allTokens": 5699,
+    "input": 3685,
+    "output": 2014,
+    "usage": {
+      "limit": 20000,
+      "total": 5699,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.001175,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1027,
+          "maxOutputTokens": 1800,
+          "input": 513,
+          "cachedInput": 0,
+          "output": 883,
+          "total": 1396,
+          "costUsd": 0.000405,
+          "ms": 5094
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 785,
+          "maxOutputTokens": 1800,
+          "input": 329,
+          "cachedInput": 0,
+          "output": 100,
+          "total": 429,
+          "costUsd": 0.000073,
+          "ms": 3792
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2513,
+          "maxOutputTokens": 860,
+          "input": 1483,
+          "cachedInput": 0,
+          "output": 148,
+          "total": 1631,
+          "costUsd": 0.000208,
+          "ms": 3988
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2278,
+          "maxOutputTokens": 2000,
+          "input": 1360,
+          "cachedInput": 0,
+          "output": 883,
+          "total": 2243,
+          "costUsd": 0.000489,
+          "ms": 5148
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1873,
+          "cachedInput": 0,
+          "output": 1766,
+          "total": 3639,
+          "calls": 2
+        },
+        "probe": {
+          "input": 329,
+          "cachedInput": 0,
+          "output": 100,
+          "total": 429,
+          "calls": 1
+        },
+        "validate": {
+          "input": 1483,
+          "cachedInput": 0,
+          "output": 148,
+          "total": 1631,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 18636,
+    "verdict": "probe_bug_unresolved",
+    "flags": [
+      "probe_unresolved"
+    ],
+    "probePassed": false,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "baseline_probe_check",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "validation"
+      },
+      {
+        "turn": 2,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 2,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "ac33c527c1a6caf70dd8b8e86f214381ebffd16616ef37549e661999feb218b8",
+    "source": "export function parseIni(input) {\n  const forbidden = new Set(['__proto__', 'constructor', 'prototype']);\n  const checkKey = (k) => {\n    if (forbidden.has(k)) {\n      throw new Error(`Forbidden key: ${k}`);\n    }\n  };\n\n  const out = {};\n  let currentSection = out;\n\n  const lines = String(input || '').replace(/\\r\\n/g, '\\n').split('\\n');\n\n  for (let rawLine of lines) {\n    let line = rawLine.trim();\n    if (!line || line.startsWith('#') || line.startsWith(';')) {\n      continue;\n    }\n\n    if (line.startsWith('[') && line.endsWith(']')) {\n      const sectionName = line.slice(1, -1).trim();\n      checkKey(sectionName);\n      if (!out[sectionName]) {\n        out[sectionName] = {};\n      }\n      currentSection = out[sectionName];\n      continue;\n    }\n\n    let eqIdx = -1;\n    let inQuotes = false;\n    let escaped = false;\n    for (let i = 0; i < line.length; i++) {\n      const ch = line[i];\n      if (escaped) {\n        escaped = false;\n        continue;\n      }\n      if (ch === '\\\\' && inQuotes) {\n        escaped = true;\n        continue;\n      }\n      if (ch === '\"') {\n        inQuotes = !inQuotes;\n        continue;\n      }\n      if (ch === '=' && !inQuotes) {\n        eqIdx = i;\n        break;\n      }\n    }\n\n    if (eqIdx === -1) {\n      continue;\n    }\n\n    let rawKey = line.slice(0, eqIdx).trim();\n    let rawVal = line.slice(eqIdx + 1).trim();\n\n    checkKey(rawKey);\n\n    let val = '';\n    if (rawVal.startsWith('\"')) {\n      let parsedVal = '';\n      let i = 1;\n      let closed = false;\n      while (i < rawVal.length) {\n        const ch = rawVal[i];\n        if (ch === '\\\\' && i + 1 < rawVal.length) {\n          const nextCh = rawVal[i + 1];\n          if (nextCh === '\"' || nextCh === '\\\\')\n {\n            parsedVal += nextCh;\n          } else if (nextCh === 'n') {\n            parsedVal += '\\n';\n          } else {\n            parsedVal += '\\\\' + nextCh;\n          }\n          i += 2;\n          continue;\n        }\n        if (ch === '\"') {\n          closed = true;\n          i++;\n          break;\n        }\n        parsedVal += ch;\n        i++;\n      }\n      val = parsedVal;\n    } else {\n      let cleanVal = '';\n      let inQ = false;\n      let esc = false;\n      for (let i = 0; i < rawVal.length; i++) {\n        const ch = rawVal[i];\n        if (esc) {\n          esc = false;\n          cleanVal += ch;\n          continue;\n        }\n        if (ch === '\\\\') {\n          esc = true;\n          cleanVal += ch;\n          continue;\n        }\n        if (ch === '\"') {\n          inQ = !inQ;\n          cleanVal += ch;\n          continue;\n        }\n        if ((ch === '#' || ch === ';') && !inQ) {\n          break;\n        }\n        cleanVal += ch;\n      }\n      val = cleanVal.trim();\n    }\n\n    currentSection[rawKey] = val;\n  }\n\n  return out;\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { parseIni } from './src/index.js'\n\ncheck(\"case_a93169d010d4fe11\", () => {\n  assert.throws(() => parseIni('__proto__ = value'), Error)\n})\n\ncheck(\"case_72d4f3a76374aec8\", () => {\n  assert.throws(() => parseIni('[constructor]\\nkey = value'), Error)\n})\n\ncheck(\"case_ef9f004cb09daba2\", () => {\n  assert.deepEqual(parseIni('key = \"a=b;c#d\\\\n\"'), { key: 'a=b;c\\nd' })\n})\n\ncheck(\"case_8aa31fcb810ce23e\", () => {\n  assert.deepEqual(parseIni('key = value # comment; inside'), { key: 'value' })\n})\n"
+  },
+  {
+    "variant": "v9",
+    "round": 1,
+    "taskId": "14-glob-match",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "9b0d1b8e71d47b7ca4a4462f2932cfd53d591cbe371d5d820ff95a38e4cceb7a",
+    "build": "e1f95c14f4c8b95f11405da73aa691129e75b1cf40d1e4ea5ece0666b2c35be0",
+    "utc": "2026-12-18T09:04:47.285Z",
+    "public": true,
+    "original": true,
+    "hidden": false,
+    "decision": "APPROVE",
+    "fastPath": false,
+    "reason": "APPROVE: Matches all POSIX glob requirements correctly.",
+    "objections": [],
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 1513,
+    "reviewTokens": 1065,
+    "allCalls": 3,
+    "allTokens": 2578,
+    "input": 804,
+    "output": 709,
+    "usage": {
+      "limit": 20000,
+      "total": 2578,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000482,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 909,
+          "maxOutputTokens": 1800,
+          "input": 457,
+          "cachedInput": 0,
+          "output": 518,
+          "total": 975,
+          "costUsd": 0.000253,
+          "ms": 13179
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 749,
+          "maxOutputTokens": 1800,
+          "input": 347,
+          "cachedInput": 0,
+          "output": 191,
+          "total": 538,
+          "costUsd": 0.000111,
+          "ms": 3780
+        },
+        {
+          "role": "review",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1653,
+          "maxOutputTokens": 1000,
+          "input": 1028,
+          "cachedInput": 0,
+          "output": 37,
+          "total": 1065,
+          "costUsd": 0.000118,
+          "ms": 4595
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 457,
+          "cachedInput": 0,
+          "output": 518,
+          "total": 975,
+          "calls": 1
+        },
+        "probe": {
+          "input": 347,
+          "cachedInput": 0,
+          "output": 191,
+          "total": 538,
+          "calls": 1
+        },
+        "review": {
+          "input": 1028,
+          "cachedInput": 0,
+          "output": 37,
+          "total": 1065,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 34825,
+    "verdict": "clean_pass",
+    "flags": [
+      "holdout_overfit"
+    ],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 8,
+          "offset": 198,
+          "op": "<",
+          "replacement": "<=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "while (i < len) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 14,
+          "offset": 330,
+          "op": "===",
+          "replacement": "!==",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (pattern[i] === '/') {",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 28,
+          "offset": 628,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "let j = i + 1;",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 38,
+          "offset": 818,
+          "op": "<",
+          "replacement": "<=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (j < len) {",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 44,
+          "offset": 1029,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "regexStr += '[' + inner + ']';",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 55,
+          "offset": 1253,
+          "op": "||",
+          "replacement": "&&",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (nextC === '*' || nextC === '?' || nextC === '[') {",
+          "status": "probe"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 4,
+        "survived": 2,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 4,
+        "diffSurvived": 2
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "4ed021631501c594dc34d7063a587b9e64150cc398547e532c38c4fe6490a2de",
+    "source": "export function matchGlob(pattern, filepath) {\n  const escapeRegex = (str) => str.replace(/[.+()$^{}|\\\\/[\\]]/g, '\\\\$&');\n\n  let regexStr = '^';\n  let i = 0;\n  const len = pattern.length;\n\n  while (i < len) {\n    const c = pattern[i];\n\n    if (c === '*') {\n      if (pattern[i + 1] === '*') {\n        i += 2;\n        if (pattern[i] === '/') {\n          i += 1;\n          regexStr += '(?:.*/)?';\n        } else {\n          regexStr += '.*';\n        }\n      } else {\n        i += 1;\n        regexStr += '[^/]*';\n      }\n    } else if (c === '?') {\n      i += 1;\n      regexStr += '[^/]';\n    } else if (c === '[') {\n      let j = i + 1;\n      if (pattern[j] === '!') {\n        j++;\n      }\n      if (pattern[j] === ']') {\n        j++;\n      }\n      while (j < len && pattern[j] !== ']') {\n        j++;\n      }\n      if (j < len) {\n        const cls = pattern.slice(i, j + 1);\n        let inner = cls.slice(1, -1);\n        if (inner.startsWith('!')) {\n          inner = '^' + inner.slice(1);\n        }\n        regexStr += '[' + inner + ']';\n        i = j + 1;\n      } else {\n        regexStr += '\\\\[';\n        i += 1;\n      }\n\n    } else {\n      let j = i;\n      while (j < len) {\n        const nextC = pattern[j];\n        if (nextC === '*' || nextC === '?' || nextC === '[') {\n          break;\n        }\n        j++;\n      }\n      regexStr += escapeRegex(pattern.slice(i, j));\n      i = j;\n    }\n  }\n\n  regexStr += '$';\n  return new RegExp(regexStr).test(filepath);\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { matchGlob } from './src/index.js'\n\ncheck(\"case_0031e10744cd99ee\", () => {\n  assert.equal(matchGlob('a/b/[!c]/d', 'a/b/c/d'), false)\n  assert.equal(matchGlob('a/b/[!c]/d', 'a/b/e/d'), true)\n})\n\ncheck(\"case_ae9dc2157fb049ba\", () => {\n  assert.equal(matchGlob('a/**/b', 'a/b'), true)\n  assert.equal(matchGlob('**/index.js', 'index.js'), true)\n})\n\ncheck(\"case_ecf52c2e916353a2\", () => {\n  assert.equal(matchGlob('file(1).js', 'file1.js'), false)\n  assert.equal(matchGlob('file(1).js', 'file(1).js'), true)\n})\n\ncheck(\"case_78791a0ce5054c20\", () => {\n  assert.equal(matchGlob('a/*/b', 'a/x/y/b'), false)\n  assert.equal(matchGlob('a/?/b', 'a/xy/b'), false)\n})\n"
+  },
+  {
+    "variant": "v9",
+    "round": 1,
+    "taskId": "15-topo-sort",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "9b0d1b8e71d47b7ca4a4462f2932cfd53d591cbe371d5d820ff95a38e4cceb7a",
+    "build": "e1f95c14f4c8b95f11405da73aa691129e75b1cf40d1e4ea5ece0666b2c35be0",
+    "utc": "2026-12-18T09:05:09.403Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "fastPath": false,
+    "reason": "APPROVE: Correctly satisfies all requirements.",
+    "objections": [],
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 1518,
+    "reviewTokens": 1029,
+    "allCalls": 3,
+    "allTokens": 2547,
+    "input": 808,
+    "output": 710,
+    "usage": {
+      "limit": 20000,
+      "total": 2547,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000481,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 923,
+          "maxOutputTokens": 1800,
+          "input": 461,
+          "cachedInput": 0,
+          "output": 605,
+          "total": 1066,
+          "costUsd": 0.000288,
+          "ms": 9124
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 773,
+          "maxOutputTokens": 1800,
+          "input": 347,
+          "cachedInput": 0,
+          "output": 105,
+          "total": 452,
+          "costUsd": 0.000077,
+          "ms": 3612
+        },
+        {
+          "role": "review",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1686,
+          "maxOutputTokens": 1000,
+          "input": 985,
+          "cachedInput": 0,
+          "output": 44,
+          "total": 1029,
+          "costUsd": 0.000116,
+          "ms": 7902
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 461,
+          "cachedInput": 0,
+          "output": 605,
+          "total": 1066,
+          "calls": 1
+        },
+        "probe": {
+          "input": 347,
+          "cachedInput": 0,
+          "output": 105,
+          "total": 452,
+          "calls": 1
+        },
+        "review": {
+          "input": 985,
+          "cachedInput": 0,
+          "output": 44,
+          "total": 1029,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 21856,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 3,
+          "offset": 93,
+          "op": "!==",
+          "replacement": "===",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (nodeSet.size !== nodes.length) {",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 24,
+          "offset": 660,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const edgeKey = from + '\\0' + to;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 30,
+          "offset": 869,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "inDegree.set(to, inDegree.get(to) + 1);",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 43,
+          "offset": 1119,
+          "op": "<",
+          "replacement": "<=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "zeroInDegree.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 52,
+          "offset": 1446,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const newDeg = inDegree.get(neighbor) - 1;",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 61,
+          "offset": 1658,
+          "op": "!==",
+          "replacement": "===",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (result.length !== nodes.length) {",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 4,
+        "survived": 2,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 4,
+        "diffSurvived": 2
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "f6fd238192f109dcab1bd613c4d22b2036eec5cfb2ac6e8fcada13a0697d0744",
+    "source": "export function topoSort(nodes, edges) {\n  const nodeSet = new Set(nodes);\n  if (nodeSet.size !== nodes.length) {\n    // optional check, but unique nodes is standard\n  }\n  \n  const adj = new Map();\n  const inDegree = new Map();\n\n  for (const node of nodes) {\n    adj.set(node, new Set());\n    inDegree.set(node, 0);\n  }\n\n  const uniqueEdges = new Set();\n  for (const edge of edges) {\n    if (!Array.isArray(edge) || edge.length !== 2) {\n      throw new Error('Invalid edge format');\n    }\n    const [from, to] = edge;\n    if (!nodeSet.has(from) || !nodeSet.has(to)) {\n      throw new Error('Edge references missing node');\n    }\n    const edgeKey = from + '\\0' + to;\n    if (!uniqueEdges.has(edgeKey)) {\n      uniqueEdges.add(edgeKey);\n      const targets = adj.get(from);\n      if (!targets.has(to)) {\n        targets.add(to);\n        inDegree.set(to, inDegree.get(to) + 1);\n      }\n    }\n  }\n\n  const zeroInDegree = [];\n  for (const [node, deg] of inDegree.entries()) {\n    if (deg === 0) {\n      zeroInDegree.push(node);\n    }\n  }\n\n  // To always choose lexicographically smallest ID\n  zeroInDegree.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));\n\n  const result = [];\n  while (zeroInDegree.length > 0) {\n    const curr = zeroInDegree.shift();\n    result.push(curr);\n\n    const neighbors = Array.from(adj.get(curr)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));\n    for (const neighbor of neighbors) {\n      const newDeg = inDegree.get(neighbor) - 1;\n      inDegree.set(neighbor, newDeg);\n      if (newDeg === 0) {\n        zeroInDegree.push(neighbor);\n        zeroInDegree.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));\n      }\n    }\n  }\n\n  if (result.length !== nodes.length) {\n    throw new Error('Cycle detected');\n  }\n\n  return result;\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { topoSort } from './src/index.js'\n\ncheck(\"case_a4a7eabf79ddede8\", () => {\n  assert.throws(() => topoSort(['a'], [['b', 'a']]), Error)\n  assert.throws(() => topoSort(['a'], [['a', 'a']]), Error)\n})\n\ncheck(\"case_8e34d4374b62a18f\", () => {\n  assert.deepEqual(topoSort(['a', 'b'], [['a', 'b'], ['a', 'b']]), ['a', 'b'])\n})\n\ncheck(\"case_48e0bd7c95585121\", () => {\n  assert.throws(() => topoSort(['a', 'b'], [['a', 'b'], ['b', 'a']]), Error)\n})\n"
+  },
+  {
+    "variant": "v9",
+    "round": 1,
+    "taskId": "16-token-bucket",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "suite": "9b0d1b8e71d47b7ca4a4462f2932cfd53d591cbe371d5d820ff95a38e4cceb7a",
+    "build": "e1f95c14f4c8b95f11405da73aa691129e75b1cf40d1e4ea5ece0666b2c35be0",
+    "utc": "2026-12-18T09:05:22.239Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "fastPath": true,
+    "reason": "Fast-path verified: public tests, 4 black-box regression cases, and 5/6 diff-targeted mutations passed with zero core survivors.",
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 1925,
+    "reviewTokens": 0,
+    "allCalls": 2,
+    "allTokens": 1925,
+    "input": 1220,
+    "output": 705,
+    "usage": {
+      "limit": 20000,
+      "total": 1925,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0.000404,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1276,
+          "maxOutputTokens": 1800,
+          "input": 685,
+          "cachedInput": 0,
+          "output": 381,
+          "total": 1066,
+          "costUsd": 0.000221,
+          "ms": 4912
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1085,
+          "maxOutputTokens": 1800,
+          "input": 535,
+          "cachedInput": 0,
+          "output": 324,
+          "total": 859,
+          "costUsd": 0.000183,
+          "ms": 6510
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 685,
+          "cachedInput": 0,
+          "output": 381,
+          "total": 1066,
+          "calls": 1
+        },
+        "probe": {
+          "input": 535,
+          "cachedInput": 0,
+          "output": 324,
+          "total": 859,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 12585,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 6,
+          "offset": 157,
+          "op": "!==",
+          "replacement": "===",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (typeof cost !== 'number' || !Number.isFinite(cost) || cost <= 0 || cost > capacity) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 16,
+          "offset": 453,
+          "op": ">",
+          "replacement": ">=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (nowMs > bucket.lastMs) {",
+          "status": "survived"
+        },
+        {
+          "file": "src/index.js",
+          "line": 18,
+          "offset": 587,
+          "op": "+",
+          "replacement": "-",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "bucket.tokens = Math.min(capacity, bucket.tokens + elapsedSec * refillPerSec)",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 25,
+          "offset": 819,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "bucket.tokens = Math.max(0, bucket.tokens - cost)",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 30,
+          "offset": 999,
+          "op": "-",
+          "replacement": "+",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "const deficit = cost - bucket.tokens",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 33,
+          "offset": 1183,
+          "op": "false",
+          "replacement": "true",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "return { allowed: false, remaining, retryAfterMs }",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 5,
+        "survived": 1,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 5,
+        "diffSurvived": 1
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "5c730b292fda1392b3d53d99cad04f111c21f98a6d1fefb6be72409a483e4687",
+    "source": "export function createTokenBucket({ capacity, refillPerSec }) {\n  const buckets = new Map()\n\n  return {\n    consume(key, cost, nowMs) {\n      if (typeof cost !== 'number' || !Number.isFinite(cost) || cost <= 0 || cost > capacity) {\n        throw new RangeError('Invalid cost')\n      }\n\n      let bucket = buckets.get(key)\n      if (!bucket) {\n        bucket = { tokens: capacity, lastMs: nowMs }\n        buckets.set(key, bucket)\n      }\n\n      if (nowMs > bucket.lastMs) {\n        const elapsedSec = (nowMs - bucket.lastMs) / 1000\n        bucket.tokens = Math.min(capacity, bucket.tokens + elapsedSec * refillPerSec)\n        bucket.lastMs = nowMs\n      } else if (nowMs < bucket.lastMs) {\n        bucket.lastMs = nowMs\n      }\n\n      if (bucket.tokens >= cost - 1e-9) {\n        bucket.tokens = Math.max(0, bucket.tokens - cost)\n        const remaining = Object.is(bucket.tokens, -0) ? 0 : bucket.tokens\n        return { allowed: true, remaining, retryAfterMs: 0 }\n      }\n\n      const deficit = cost - bucket.tokens\n      const retryAfterMs = Math.ceil((deficit / refillPerSec) * 1000)\n      const remaining = Object.is(bucket.tokens, -0) ? 0 : bucket.tokens\n      return { allowed: false, remaining, retryAfterMs }\n    }\n  }\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { createTokenBucket } from './src/index.js'\n\ncheck(\"case_74d2a0138149aa69\", () => {\n  const tb = createTokenBucket({ capacity: 2, refillPerSec: 1 })\n  const r1 = tb.consume('k', 1, 0)\n  assert.strictEqual(r1.remaining, 1)\n  const r2 = tb.consume('k', 2, 0)\n  assert.strictEqual(r2.allowed, false)\n  assert.strictEqual(r2.remaining, 1)\n})\n\ncheck(\"case_77177de757a62126\", () => {\n  const tb = createTokenBucket({ capacity: 1, refillPerSec: 1 })\n  tb.consume('k', 1, 1000)\n  const r = tb.consume('k', 1, 500)\n  assert.strictEqual(r.allowed, false)\n  assert.strictEqual(r.remaining, 0)\n})\n\ncheck(\"case_71d6dced6e3e6bd3\", () => {\n  const tb = createTokenBucket({ capacity: 5, refillPerSec: 10 })\n  assert.throws(() => tb.consume('k', 6, 0), RangeError)\n  assert.throws(() => tb.consume('k', -1, 0), RangeError)\n  assert.throws(() => tb.consume('k', NaN, 0), RangeError)\n})\n\ncheck(\"case_121692bb5c356afd\", () => {\n  const tb = createTokenBucket({ capacity: 5, refillPerSec: 2 })\n  tb.consume('a', 1, 0)\n  const r = tb.consume('b', 1, 0)\n  assert.strictEqual(r.remaining, 4)\n})\n"
+  }
+]

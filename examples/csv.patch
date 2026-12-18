@@ -1,0 +1,46 @@
+diff --git a/src/index.js b/src/index.js
+index 7437c84..5abc98f 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -1,8 +1,35 @@
+-// Basic CSV parser
++// Keep empty quoted fields, including a final record containing just "".
+ export function parseCsv(input) {
+-  if (!input) return []
+-  return input
+-    .trim()
+-    .split('\n')
+-    .map(line => line.split(','))
++  const rows = []
++  let row = []
++  let field = ''
++  let quoted = false
++  let recordStart = 0
++  for (let i = 0; i < input.length; i++) {
++    const char = input[i]
++    if (char === '"') {
++      if (quoted && input[i + 1] === '"') {
++        field += '"'
++        i++
++      } else {
++        quoted = !quoted
++      }
++    } else if (quoted) {
++      field += char
++    } else if (char === ',') {
++      row.push(field)
++      field = ''
++    } else if (char === '\r' || char === '\n') {
++      if (char === '\r' && input[i + 1] === '\n') i++
++      row.push(field)
++      rows.push(row)
++      row = []
++      field = ''
++      recordStart = i + 1
++    } else {
++      field += char
++    }
++  }
++  if (recordStart < input.length) rows.push([...row, field])
++  return rows
+ }

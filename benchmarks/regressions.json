@@ -1,0 +1,222 @@
+[
+  {
+    "taskId": "02-csv-parser",
+    "version": "v4",
+    "round": 1,
+    "public": true,
+    "additional": false,
+    "hash": "afe1cc693cab3d651e2ac26afadb32cd44a39118d65efb82fe9d8bfa4ee32b0d",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "v4",
+    "round": 2,
+    "public": true,
+    "additional": false,
+    "hash": "99c2e49dc86ba076e9181ef5c24fdc741016ead0d5cd15e830a5ec9aee439b17",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "trial/v5",
+    "round": 1,
+    "public": true,
+    "additional": false,
+    "hash": "351b4f937edd6720622762aa38851aa18e7e1596a2fb5a0d80d5926f21b27bf5",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "trial/v5",
+    "round": 2,
+    "public": true,
+    "additional": false,
+    "hash": "58608f31eda53557990555df14a96b25f2756164458ee66b9dd6ac87c538df4d",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "v5",
+    "round": 1,
+    "public": true,
+    "additional": false,
+    "hash": "ed660ccee02d120e9550baa2e99181ced5c000ae55b84ac80a09a8750bca38ce",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "v5",
+    "round": 2,
+    "public": true,
+    "additional": false,
+    "hash": "b2832f78297f570e4fa0caea99a78b12a00f4c042acb35c9e43d91faf78a4974",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "v5.1",
+    "round": 1,
+    "public": true,
+    "additional": false,
+    "hash": "48095ac9c710af9ec4297b93ef8fb3876c27e6484d25f361bd61f34b246496e5",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "v5.1",
+    "round": 2,
+    "public": true,
+    "additional": false,
+    "hash": "8030bc0f164c2954265217e10bd3663ba8f3c9e8123b2763bbe6278d117dffbd",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "v6",
+    "round": 1,
+    "public": true,
+    "additional": false,
+    "hash": "16bf3f86c84b8ca4d3d99d359a7fc0b5a826a9039b475eaf42741f22431895bf",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "v6",
+    "round": 2,
+    "public": true,
+    "additional": false,
+    "hash": "64b5f75837c62782079bfd30919c9b1f4b97d715c155070d12ee8d95b6e7c94c",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "02-csv-parser",
+    "version": "reference",
+    "round": null,
+    "public": true,
+    "additional": true,
+    "hash": "5e2213fe12eec094658314f774d89078643f60943474be2aa507deaf213b8bf1",
+    "regression": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "v4",
+    "round": 1,
+    "public": true,
+    "additional": false,
+    "hash": "03d35942575769c7411c61892a9de9f203ba713ce4627348c2008fb7ce7eb686",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "v4",
+    "round": 2,
+    "public": true,
+    "additional": true,
+    "hash": "9b58f872cb71bed3dafd14574782a01acad90ca5cf77b0b1615b697854971c8a",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "trial/v5",
+    "round": 1,
+    "public": true,
+    "additional": false,
+    "hash": "f637d6f9b7350df0c250af71a3c3b6858c8ff551f79d37eff0a086e36259c964",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "trial/v5",
+    "round": 2,
+    "public": false,
+    "additional": false,
+    "hash": "75f8eae971f3c0717f745ebbab77dd684a5e4d24568b85b8426d4be54bcc8ff5",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "v5",
+    "round": 1,
+    "public": true,
+    "additional": false,
+    "hash": "fb0ecdef0af7451c4e6dcf81058a4bff0c918e945779e230261d728d4226ec60",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "v5",
+    "round": 2,
+    "public": true,
+    "additional": false,
+    "hash": "b4547982352d8f027efc961df60c1696c0f774741c05ba2b1d298dc445176d8f",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "v5.1",
+    "round": 1,
+    "public": true,
+    "additional": true,
+    "hash": "0b9d4189c32f1c29d21d1087c77c9e556bce2622524717f44127836630bec60a",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "v5.1",
+    "round": 2,
+    "public": true,
+    "additional": false,
+    "hash": "fd7f433ad2b1c2775e263a66468131ed4110c6f85b37bce48781c5751bb1186c",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "v6",
+    "round": 1,
+    "public": true,
+    "additional": true,
+    "hash": "0160b20e3175ee8bfc4e02920b722113a82b44d0a87f46098a5abc1323337b45",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "v6",
+    "round": 2,
+    "public": true,
+    "additional": true,
+    "hash": "0f5bfefb57d152d77071dbc02446fd1c12bed1dd1fe706fef0cd72d7305424f1",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  },
+  {
+    "taskId": "08-json-patch",
+    "version": "reference",
+    "round": null,
+    "public": true,
+    "additional": true,
+    "hash": "7247fe8961efeffb3aaa96bf254215186a0b9dac58e82eb14f4cda9a43c4fe6e",
+    "regression": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "tokens": 0
+  }
+]

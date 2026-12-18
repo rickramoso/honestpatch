@@ -1,0 +1,14 @@
+node_modules/
+*.tgz
+*.zip
+*.tmp
+*.partial
+.DS_Store
+.env
+.env.*
+.antislop-pixel/
+honestpatch-audit.md
+comparison-*.json
+smoke-report.json
+legacy-report.json
+benchmarks/trial/

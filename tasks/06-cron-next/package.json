@@ -1,0 +1,8 @@
+{
+  "name": "06-cron-next",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/public.test.js"
+  }
+}

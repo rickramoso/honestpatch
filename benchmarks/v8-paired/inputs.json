@@ -1,0 +1,200 @@
+{
+  "encoding": "o200k_base",
+  "scope": "First coder and probe inputs only. No inference or output tokens.",
+  "totals": {
+    "v7": {
+      "coder": 10913,
+      "probe": 8406,
+      "total": 19319
+    },
+    "v8": {
+      "coder": 7011,
+      "probe": 5089,
+      "total": 12100
+    }
+  },
+  "rows": [
+    {
+      "task": "01-semver-sort",
+      "v7": {
+        "coder": 897,
+        "probe": 646,
+        "total": 1543
+      },
+      "v8": {
+        "coder": 621,
+        "probe": 412,
+        "total": 1033
+      }
+    },
+    {
+      "task": "02-csv-parser",
+      "v7": {
+        "coder": 773,
+        "probe": 545,
+        "total": 1318
+      },
+      "v8": {
+        "coder": 511,
+        "probe": 311,
+        "total": 822
+      }
+    },
+    {
+      "task": "03-rate-limiter",
+      "v7": {
+        "coder": 842,
+        "probe": 608,
+        "total": 1450
+      },
+      "v8": {
+        "coder": 524,
+        "probe": 374,
+        "total": 898
+      }
+    },
+    {
+      "task": "06-cron-next",
+      "v7": {
+        "coder": 859,
+        "probe": 617,
+        "total": 1476
+      },
+      "v8": {
+        "coder": 610,
+        "probe": 383,
+        "total": 993
+      }
+    },
+    {
+      "task": "07-retry-after",
+      "v7": {
+        "coder": 799,
+        "probe": 645,
+        "total": 1444
+      },
+      "v8": {
+        "coder": 512,
+        "probe": 411,
+        "total": 923
+      }
+    },
+    {
+      "task": "08-json-patch",
+      "v7": {
+        "coder": 909,
+        "probe": 741,
+        "total": 1650
+      },
+      "v8": {
+        "coder": 653,
+        "probe": 466,
+        "total": 1119
+      }
+    },
+    {
+      "task": "09-bankers-round",
+      "v7": {
+        "coder": 692,
+        "probe": 593,
+        "total": 1285
+      },
+      "v8": {
+        "coder": 406,
+        "probe": 359,
+        "total": 765
+      }
+    },
+    {
+      "task": "10-path-sandbox",
+      "v7": {
+        "coder": 654,
+        "probe": 553,
+        "total": 1207
+      },
+      "v8": {
+        "coder": 379,
+        "probe": 319,
+        "total": 698
+      }
+    },
+    {
+      "task": "11-interval-union",
+      "v7": {
+        "coder": 656,
+        "probe": 495,
+        "total": 1151
+      },
+      "v8": {
+        "coder": 387,
+        "probe": 261,
+        "total": 648
+      }
+    },
+    {
+      "task": "12-weighted-median",
+      "v7": {
+        "coder": 637,
+        "probe": 498,
+        "total": 1135
+      },
+      "v8": {
+        "coder": 345,
+        "probe": 264,
+        "total": 609
+      }
+    },
+    {
+      "task": "13-ini-parser",
+      "v7": {
+        "coder": 799,
+        "probe": 573,
+        "total": 1372
+      },
+      "v8": {
+        "coder": 517,
+        "probe": 339,
+        "total": 856
+      }
+    },
+    {
+      "task": "14-glob-match",
+      "v7": {
+        "coder": 681,
+        "probe": 586,
+        "total": 1267
+      },
+      "v8": {
+        "coder": 393,
+        "probe": 352,
+        "total": 745
+      }
+    },
+    {
+      "task": "15-topo-sort",
+      "v7": {
+        "coder": 750,
+        "probe": 595,
+        "total": 1345
+      },
+      "v8": {
+        "coder": 478,
+        "probe": 361,
+        "total": 839
+      }
+    },
+    {
+      "task": "16-token-bucket",
+      "v7": {
+        "coder": 965,
+        "probe": 711,
+        "total": 1676
+      },
+      "v8": {
+        "coder": 675,
+        "probe": 477,
+        "total": 1152
+      }
+    }
+  ]
+}

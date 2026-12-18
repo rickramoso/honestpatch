@@ -1,0 +1,8 @@
+{
+  "name": "02-csv-parser",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/public.test.js"
+  }
+}

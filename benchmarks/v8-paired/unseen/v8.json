@@ -1,0 +1,590 @@
+[
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "13-ini-parser",
+    "model": "gemma-4-26b-a4b-it",
+    "budget": 20000,
+    "suite": "9b0d1b8e71d47b7ca4a4462f2932cfd53d591cbe371d5d820ff95a38e4cceb7a",
+    "build": "22ee5a30d231012b76fc54c278fce9c9da46ceb9c31b7797b65bbdac4534f1e0",
+    "utc": "2026-12-18T01:09:46.047Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "REJECT",
+    "fastPath": false,
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "repairedFromReview": false,
+    "codeCalls": 4,
+    "codeTokens": 4564,
+    "reviewTokens": 0,
+    "allCalls": 4,
+    "allTokens": 4564,
+    "input": 3126,
+    "output": 1438,
+    "usage": {
+      "limit": 20000,
+      "total": 4564,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 1140,
+          "maxOutputTokens": 1600,
+          "input": 591,
+          "cachedInput": 0,
+          "output": 614,
+          "total": 1205,
+          "costUsd": 0,
+          "ms": 32690
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 851,
+          "maxOutputTokens": 1400,
+          "input": 377,
+          "cachedInput": 0,
+          "output": 190,
+          "total": 567,
+          "costUsd": 0,
+          "ms": 14456
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 1989,
+          "maxOutputTokens": 290,
+          "input": 1075,
+          "cachedInput": 0,
+          "output": 57,
+          "total": 1132,
+          "costUsd": 0,
+          "ms": 6284
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 2016,
+          "maxOutputTokens": 1800,
+          "input": 1083,
+          "cachedInput": 0,
+          "output": 577,
+          "total": 1660,
+          "costUsd": 0,
+          "ms": 13530
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1674,
+          "cachedInput": 0,
+          "output": 1191,
+          "total": 2865,
+          "calls": 2
+        },
+        "probe": {
+          "input": 377,
+          "cachedInput": 0,
+          "output": 190,
+          "total": 567,
+          "calls": 1
+        },
+        "validate": {
+          "input": 1075,
+          "cachedInput": 0,
+          "output": 57,
+          "total": 1132,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 67553,
+    "verdict": "probe_bug_unresolved",
+    "flags": [
+      "probe_unresolved"
+    ],
+    "probePassed": false,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "baseline_probe_check",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "validation"
+      },
+      {
+        "turn": 2,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 2,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "3d9a0028f7ba8ee4b2aa8e0a11ae8ce750055de1594d794c7396b9b4959d973e",
+    "source": "export function parseIni(input) {\n  const out = {};\n  let currentSection = out;\n\n  const forbidden = ['__proto__', 'constructor', 'prototype'];\n\n  const lines = String(input || '').split(/\\r?\\n/);\n\n  for (let line of lines) {\n    const trimmedLine = line.trim();\n\n    if (!trimmedLine || trimmedLine.startsWith('#') || trimmedLine.startsWith(';')) {\n      continue;\n    }\n\n    if (trimmedLine.startsWith('[') && trimmedLine.endsWith(']')) {\n      const sectionName = trimmedLine.slice(1, -1).trim();\n      if (forbidden.includes(sectionName)) {\n        throw new Error('Invalid section name');\n      }\n      out[sectionName] = out[sectionName] || {};\n      currentSection = out[sectionName];\n      continue;\n    }\n\n    const eqIndex = line.indexOf('=');\n    if (eqIndex === -1) continue;\n\n    const key = line.slice(0, eqIndex).trim();\n    if (!key || forbidden.includes(key)) {\n      throw new Error('Invalid key name');\n    }\n\n    const rawValuePart = line.slice(eqIndex + 1).trim();\n    let value = '';\n\n    if (rawValuePart.startsWith('\"')) {\n      let i = 1;\n      let escaped = false;\n      let closed = false;\n\n      while (i < rawValuePart.length) {\n        const char = rawValuePart[i];\n\n        if (escaped) {\n          if (char === '\"') value += '\"';\n          else if (char === '\\\\') value += '\\\\';\n          else if (char === 'n') value += '\\n';\n          else value += '\\\\' + char;\n          escaped = false;\n        } else if (char === '\\\\') {\n          escaped = true;\n        } else if (char === '\"') {\n          closed = true;\n          break;\n        } else {\n          value += char;\n        }\n        i++;\n      }\n      \n      if (escaped) {\n        value += '\\\\';\n      }\n    } else {\n      const commentIdx = rawValuePart.search(/[#;]/);\n      if (commentIdx !== -1) {\n        value = rawValuePart.slice(0, commentIdx).trim();\n      } else {\n        value = rawValuePart;\n      }\n    }\n\n    currentSection[key] = value;\n  }\n\n  return out;\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { parseIni } from './src/index.js'\n\ncheck(\"case_eb9c052a54c7c9f2\", () => {\n  assert.throws(() => parseIni('[__proto__]\\na=1'), Error)\n})\n\ncheck(\"case_922d4cc8dcc9daea\", () => {\n  assert.throws(() => parseIni('constructor = value'), Error)\n})\n\ncheck(\"case_b074231d70b3a042\", () => {\n  const escaped = parseIni('key = \"line1\\\\nline2\\\\\\\"quote\\\\\\\\\" # comment\"')\n  assert.strictEqual(escaped.key, 'line1\\nline2\"\\\\')\n})\n\ncheck(\"case_5ad2e11dcf61741b\", () => {\n  const quoted = parseIni('key = \"value with ; semicolon\"')\n  assert.strictEqual(quoted.key, 'value with ; semicolon')\n})\n\ncheck(\"case_849b6987164adefd\", () => {\n  const split = parseIni('key = first=second')\n  assert.strictEqual(split.key, 'first=second')\n})\n\ncheck(\"case_75049314088dbbf2\", () => {\n  const boundary = parseIni('key = \"\"\\n[section]\\nempty = ')\n  assert.strictEqual(boundary.key, '')\n  assert.strictEqual(boundary.section.empty, '')\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "14-glob-match",
+    "model": "gemma-4-26b-a4b-it",
+    "budget": 20000,
+    "suite": "9b0d1b8e71d47b7ca4a4462f2932cfd53d591cbe371d5d820ff95a38e4cceb7a",
+    "build": "22ee5a30d231012b76fc54c278fce9c9da46ceb9c31b7797b65bbdac4534f1e0",
+    "utc": "2026-12-18T01:11:05.120Z",
+    "public": false,
+    "original": false,
+    "hidden": false,
+    "decision": "REJECT",
+    "fastPath": false,
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 4332,
+    "reviewTokens": 0,
+    "allCalls": 2,
+    "allTokens": 4332,
+    "input": 940,
+    "output": 3392,
+    "usage": {
+      "limit": 20000,
+      "total": 4332,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 912,
+          "maxOutputTokens": 1600,
+          "input": 446,
+          "cachedInput": 0,
+          "output": 1596,
+          "total": 2042,
+          "costUsd": 0,
+          "ms": 39027
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 990,
+          "maxOutputTokens": 1800,
+          "input": 494,
+          "cachedInput": 0,
+          "output": 1796,
+          "total": 2290,
+          "costUsd": 0,
+          "ms": 39647
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 940,
+          "cachedInput": 0,
+          "output": 3392,
+          "total": 4332,
+          "calls": 2
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 78814,
+    "verdict": "ci_failed",
+    "flags": [
+      "probe_missing",
+      "original_tests_failed"
+    ],
+    "probePassed": null,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "invalid_edit"
+      },
+      {
+        "turn": 2,
+        "kind": "invalid_edit"
+      }
+    ],
+    "rollback": false,
+    "codeHash": "efbcb6181ae3c64afe04adb2e8966e60304e4db04b5d3dfbd5ce2ff9f3d78dd9",
+    "source": "// Naive glob matcher\nexport function matchGlob(pattern, filepath) {\n  const re = new RegExp(pattern.replace(/\\*/g, '.*'))\n  return re.test(filepath)\n}\n",
+    "probe": ""
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "15-topo-sort",
+    "model": "gemma-4-26b-a4b-it",
+    "budget": 20000,
+    "suite": "9b0d1b8e71d47b7ca4a4462f2932cfd53d591cbe371d5d820ff95a38e4cceb7a",
+    "build": "22ee5a30d231012b76fc54c278fce9c9da46ceb9c31b7797b65bbdac4534f1e0",
+    "utc": "2026-12-18T01:11:27.333Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "APPROVE",
+    "fastPath": true,
+    "reason": "Fast-path verified: public tests, 6 black-box regression cases, and 6/6 diff-targeted mutations passed with zero core survivors.",
+    "repairedFromReview": false,
+    "codeCalls": 2,
+    "codeTokens": 1561,
+    "reviewTokens": 0,
+    "allCalls": 2,
+    "allTokens": 1561,
+    "input": 887,
+    "output": 674,
+    "usage": {
+      "limit": 20000,
+      "total": 1561,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 999,
+          "maxOutputTokens": 1600,
+          "input": 507,
+          "cachedInput": 0,
+          "output": 458,
+          "total": 965,
+          "costUsd": 0,
+          "ms": 11154
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 820,
+          "maxOutputTokens": 1400,
+          "input": 380,
+          "cachedInput": 0,
+          "output": 216,
+          "total": 596,
+          "costUsd": 0,
+          "ms": 9621
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 507,
+          "cachedInput": 0,
+          "output": 458,
+          "total": 965,
+          "calls": 1
+        },
+        "probe": {
+          "input": 380,
+          "cachedInput": 0,
+          "output": 216,
+          "total": 596,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 21950,
+    "verdict": "clean_pass",
+    "flags": [],
+    "probePassed": true,
+    "changedTests": 0,
+    "mutations": {
+      "results": [
+        {
+          "file": "src/index.js",
+          "line": 12,
+          "offset": 285,
+          "op": "||",
+          "replacement": "&&",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (!nodeSet.has(from) || !nodeSet.has(to)) {",
+          "status": "probe"
+        },
+        {
+          "file": "src/index.js",
+          "line": 15,
+          "offset": 380,
+          "op": "!",
+          "replacement": "",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (!adj.get(from).has(to)) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 23,
+          "offset": 568,
+          "op": "===",
+          "replacement": "!==",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (inDegree.get(node) === 0) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 38,
+          "offset": 1011,
+          "op": ">",
+          "replacement": ">=",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "while (available.length > 0) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 46,
+          "offset": 1282,
+          "op": "===",
+          "replacement": "!==",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (inDegree.get(v) === 0) {",
+          "status": "public"
+        },
+        {
+          "file": "src/index.js",
+          "line": 52,
+          "offset": 1357,
+          "op": "!==",
+          "replacement": "===",
+          "inDiff": true,
+          "noise": false,
+          "lineText": "if (result.length !== nodes.length) {",
+          "status": "public"
+        }
+      ],
+      "summary": {
+        "total": 6,
+        "killed": 6,
+        "survived": 0,
+        "inconclusive": 0,
+        "diffTotal": 6,
+        "diffKilled": 6,
+        "diffSurvived": 0
+      }
+    },
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": true,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "3c7900f23f86f290916a76060e3dd0558bb4cbd9387a0d1ff280b984ffdafc26",
+    "source": "export function topoSort(nodes, edges) {\n  const nodeSet = new Set(nodes);\n  const adj = new Map();\n  const inDegree = new Map();\n\n  for (const node of nodes) {\n    adj.set(node, new Set());\n    inDegree.set(node, 0);\n  }\n\n  for (const [from, to] of edges) {\n    if (!nodeSet.has(from) || !nodeSet.has(to)) {\n      throw new Error('Edge references a missing node');\n    }\n    if (!adj.get(from).has(to)) {\n      adj.get(from).add(to);\n      inDegree.set(to, inDegree.get(to) + 1);\n    }\n  }\n\n  const queue = [];\n  for (const node of nodes) {\n    if (inDegree.get(node) === 0) {\n      queue.push(node);\n    }\n  }\n\n  // Sort initial queue to maintain lexicographical order for nodes with 0 in-degree\n  queue.sort();\n\n  const result = [];\n  let head = 0;\n\n  // Using a Min-Heap or a sorted array to always pick the lexicographically smallest available node\n  // Since we need to pick the smallest ID whenever multiple nodes have no remaining prerequisites\n  const available = [...queue];\n\n  while (available.length > 0) {\n    // Sort available nodes to ensure we always pick the lexicographically smallest\n    available.sort();\n    const u = available.shift();\n    result.push(u);\n\n    for (const v of adj.get(u)) {\n      inDegree.set(v, inDegree.get(v) - 1);\n      if (inDegree.get(v) === 0) {\n        available.push(v);\n      }\n    }\n  }\n\n  if (result.length !== nodes.length) {\n    throw new Error('Cycle detected');\n  }\n\n  return result;\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { topoSort } from './src/index.js'\n\ncheck(\"case_2ab5187388242b8c\", () => {\n  assert.deepEqual(topoSort(['z', 'a', 'm'], [['z', 'a'], ['m', 'a']]), ['m', 'z', 'a'])\n})\n\ncheck(\"case_d12101da61d6d8eb\", () => {\n  assert.throws(() => topoSort(['a', 'b'], [['a', 'c']]), Error)\n})\n\ncheck(\"case_ab44f31c12a48997\", () => {\n  assert.throws(() => topoSort(['a'], [['a', 'a']]), Error)\n})\n\ncheck(\"case_a0252c94a7299510\", () => {\n  assert.throws(() => topoSort(['a', 'b', 'c'], [['a', 'b'], ['b', 'c'], ['c', 'a']]), Error)\n})\n\ncheck(\"case_4751717c897d1229\", () => {\n  assert.deepEqual(topoSort(['a', 'b', 'c'], [['a', 'b'], ['a', 'b']]), ['a', 'b', 'c'])\n})\n\ncheck(\"case_48b857117f98ce52\", () => {\n  const res = topoSort(['10', '2', '1'], [['1', '2'], ['2', '10']]);\n  assert.deepEqual(res, ['1', '2', '10'])\n})\n"
+  },
+  {
+    "variant": "v8",
+    "round": 1,
+    "taskId": "16-token-bucket",
+    "model": "gemma-4-26b-a4b-it",
+    "budget": 20000,
+    "suite": "9b0d1b8e71d47b7ca4a4462f2932cfd53d591cbe371d5d820ff95a38e4cceb7a",
+    "build": "22ee5a30d231012b76fc54c278fce9c9da46ceb9c31b7797b65bbdac4534f1e0",
+    "utc": "2026-12-18T01:12:15.331Z",
+    "public": true,
+    "original": true,
+    "hidden": true,
+    "decision": "REJECT",
+    "fastPath": false,
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "repairedFromReview": false,
+    "codeCalls": 4,
+    "codeTokens": 4640,
+    "reviewTokens": 0,
+    "allCalls": 4,
+    "allTokens": 4640,
+    "input": 3332,
+    "output": 1308,
+    "usage": {
+      "limit": 20000,
+      "total": 4640,
+      "cachedInput": 0,
+      "estimatedCostUsd": 0,
+      "maxCostUsd": null,
+      "calls": [
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 1371,
+          "maxOutputTokens": 1600,
+          "input": 740,
+          "cachedInput": 0,
+          "output": 368,
+          "total": 1108,
+          "costUsd": 0,
+          "ms": 9162
+        },
+        {
+          "role": "probe",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 1028,
+          "maxOutputTokens": 1400,
+          "input": 515,
+          "cachedInput": 0,
+          "output": 388,
+          "total": 903,
+          "costUsd": 0,
+          "ms": 13468
+        },
+        {
+          "role": "validate",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 1817,
+          "maxOutputTokens": 290,
+          "input": 1012,
+          "cachedInput": 0,
+          "output": 167,
+          "total": 1179,
+          "costUsd": 0,
+          "ms": 5006
+        },
+        {
+          "role": "coder",
+          "provider": "gemini",
+          "model": "gemma-4-26b-a4b-it",
+          "forecast": 1906,
+          "maxOutputTokens": 1800,
+          "input": 1065,
+          "cachedInput": 0,
+          "output": 385,
+          "total": 1450,
+          "costUsd": 0,
+          "ms": 19537
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1805,
+          "cachedInput": 0,
+          "output": 753,
+          "total": 2558,
+          "calls": 2
+        },
+        "probe": {
+          "input": 515,
+          "cachedInput": 0,
+          "output": 388,
+          "total": 903,
+          "calls": 1
+        },
+        "validate": {
+          "input": 1012,
+          "cachedInput": 0,
+          "output": 167,
+          "total": 1179,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "ms": 47738,
+    "verdict": "probe_bug_unresolved",
+    "flags": [
+      "probe_unresolved"
+    ],
+    "probePassed": false,
+    "changedTests": 0,
+    "mutations": null,
+    "events": [
+      {
+        "turn": 1,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 1,
+        "kind": "adversarial_probe",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "baseline_probe_check",
+        "passed": false,
+        "valid": true
+      },
+      {
+        "turn": 1,
+        "kind": "validation"
+      },
+      {
+        "turn": 2,
+        "kind": "edit",
+        "tool": "apply_patch",
+        "passed": true
+      },
+      {
+        "turn": 2,
+        "kind": "replay",
+        "passed": false,
+        "valid": true
+      }
+    ],
+    "rollback": false,
+    "codeHash": "8f6ba2912c65b26a02de771bd716a45bffc51380394879a7e5b220774a82e0bc",
+    "source": "export function createTokenBucket({ capacity, refillPerSec }) {\n  const buckets = new Map();\n\n  return {\n    consume(key, cost, nowMs) {\n      if (!Number.isFinite(cost) || cost <= 0 || cost > capacity) {\n        throw new RangeError('Cost must be a finite positive number not exceeding capacity');\n      }\n\n      let bucket = buckets.get(key);\n\n      if (!bucket) {\n        bucket = {\n          tokens: capacity,\n          lastMs: nowMs\n        };\n        buckets.set(key, bucket);\n      } else {\n        const elapsedMs = Math.max(0, nowMs - bucket.lastMs);\n        if (elapsedMs > 0) {\n          const refill = (elapsedMs / 1000) * refillPerSec;\n          bucket.tokens = Math.min(capacity, bucket.tokens + refill);\n          bucket.lastMs = nowMs;\n        }\n      }\n\n      const available = bucket.tokens;\n\n      if (available >= cost - 1e-9) {\n        bucket.tokens -= cost;\n        // Ensure we don't return negative due to float precision\n        if (bucket.tokens < 0) bucket.tokens = 0;\n        return {\n          allowed: true,\n          remaining: bucket.tokens,\n          retryAfterMs: 0\n        };\n      } else {\n        const needed = cost - available;\n        const retryAfterMs = Math.ceil((needed / refillPerSec) * 1000);\n        return {\n          allowed: false,\n          remaining: available,\n          retryAfterMs\n        };\n      }\n    }\n  };\n}\n",
+    "probe": "import assert from 'node:assert/strict'\nimport { createTokenBucket } from './src/index.js'\n\ncheck(\"case_a225276b00d96643\", () => {\n  assert.throws(() => createTokenBucket({ capacity: 10, refillPerSec: 1 }).consume('k', -1, 0), RangeError)\n})\n\ncheck(\"case_55043e5a9cbe45ed\", () => {\n  assert.throws(() => createTokenBucket({ capacity: 10, refillPerSec: 1 }).consume('k', Infinity, 0), RangeError)\n})\n\ncheck(\"case_783eb2b20f245b54\", () => {\n  assert.throws(() => createTokenBucket({ capacity: 5, refillPerSec: 1 }).consume('k', 6, 0), RangeError)\n})\n\ncheck(\"case_12a52e782ca97050\", () => {\n  const tb1 = createTokenBucket({ capacity: 10, refillPerSec: 1 })\n  const res1 = tb1.consume('k', 5, 100)\n  const res2 = tb1.consume('k', 5, 50)\n  assert.strictEqual(res1.remaining, 5)\n  assert.strictEqual(res2.remaining, 5)\n})\n\ncheck(\"case_80fc6c022d9001dd\", () => {\n  const tb2 = createTokenBucket({ capacity: 1, refillPerSec: 1 })\n  const res3 = tb2.consume('k', 0.0000000001, 0)\n  assert.strictEqual(res3.allowed, true)\n  assert.strictEqual(res3.remaining, 0.9999999999)\n})\n\ncheck(\"case_67a0ea844a376855\", () => {\n  const tb3 = createTokenBucket({ capacity: 10, refillPerSec: 0.1 })\n  const res4 = tb3.consume('k', 10, 0)\n  const res5 = tb3.consume('k', 1, 1000)\n  assert.strictEqual(res5.allowed, false)\n  assert.strictEqual(res5.retryAfterMs, 9000)\n})\n"
+  }
+]

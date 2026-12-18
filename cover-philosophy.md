@@ -1,0 +1,11 @@
+# Metric Divergence
+
+## A Visual Philosophy of Calibrated Verification
+
+Metric Divergence treats software telemetry not as decorative dashboard theater, but as an archival scientific specimen plate. Every composition begins with calm architectural space: cool mineral paper divided by disciplined hairline axes where silence carries as much weight as ink. Forms never float in misty glows or soft synthetic clouds; they rest firmly on calibrated horizontal rails, anchored by exact margins and generous negative space that invites sustained inspection. The work must read as though a typographer and a laboratory metrologist spent countless hours checking every millimeter until nothing extraneous survived.
+
+Color enters strictly as measurement. Neutral slate grounds and deep graphite ink establish authority across ninety percent of the field, leaving only three purposeful pigments to encode truth: verification green for nominal signals, signal crimson for concealed fractures, and precision cobalt for the observer's caliper line. No hue is spent on ornament, ambiance, or gradients. Because chromatic intensity is rationed with painstaking care, a single fracture line draws the eye immediately and communicates divergence faster than a paragraph of prose.
+
+Typography operates as an integrated sculptural instrument rather than a pasted caption. One assertive geometric grotesque establishes the primary title with deliberate scale and tight optical kerning, while sparse monospaced indices sit quietly along the perimeter like reference coordinates on a drafting plate. Every label earns its square millimeter; there are no framing badges, decorative pills, or explanatory walls of text. Words anchor what the geometry already proves.
+
+Rhythm emerges from patient repetition interrupted by measured anomaly. Uniform parallel tracks build a steady cadence across the specimen zone, establishing the expectation of order; where reality diverges from report, the track breaks cleanly, exposing the exact gap between appearance and ground truth. Each stroke weight, tick mark, and alignment grid reflects master-level execution and deep expertise, turning an invisible runtime failure into a museum-grade diagram of precision observation.

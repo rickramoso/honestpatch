@@ -1,0 +1,8 @@
+{
+  "name": "07-retry-after",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/public.test.js"
+  }
+}

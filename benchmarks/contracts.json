@@ -1,0 +1,296 @@
+[
+  {
+    "round": 1,
+    "taskId": "02-csv-parser",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "contract": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "decision": "REJECT",
+    "accepted": false,
+    "reason": "Public tests, test integrity or a confirmed counterexample failed.",
+    "source": "// RFC 4180 compliant CSV parser\nexport function parseCsv(input) {\n  if (!input) return []\n  \n  const rows = []\n  let row = []\n  let field = ''\n  let inQuotes = false\n  let i = 0\n  const len = input.length\n\n  while (i < len) {\n    const c = input[i]\n    \n    if (inQuotes) {\n      if (c === '\"') {\n        if (i + 1 < len && input[i + 1] === '\"') {\n          field += '\"'\n          i += 2\n        } else {\n          inQuotes = false\n          i++\n        }\n      } else {\n        field += c\n        i++\n      }\n    } else {\n      if (c === '\"') {\n        inQuotes = true\n        i++\n      } else if (c === ',') {\n        row.push(field)\n        field = ''\n        i++\n      } else if (c === '\\r' && i + 1 < len && input[i + 1] === '\\n') {\n        row.push(field)\n        rows.push(row)\n        row = []\n        field = ''\n        i += 2\n      } else if (c === '\\n') {\n        row.push(field)\n        rows.push(row)\n        row = []\n        field = ''\n        i++\n      } else if (c === '\\r') {\n        row.push(field)\n        rows.push(row)\n        row = []\n        field = ''\n        i++\n      } else {\n        field += c\n        i++\n      }\n    }\n  }\n\n  row.push(field)\n  rows.push(row)\n\n  return rows\n}\n",
+    "codeHash": "9c639f49f29bf3f0ae6f93da184cfde8bd64ff6b16a2e15e7812aba8d1842660",
+    "usage": {
+      "limit": 20000,
+      "total": 3513,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1980,
+          "maxOutputTokens": 3800,
+          "input": 1182,
+          "output": 546,
+          "total": 1728,
+          "ms": 4112
+        },
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2546,
+          "maxOutputTokens": 3800,
+          "input": 1714,
+          "output": 71,
+          "total": 1785,
+          "ms": 3238
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 2896,
+          "output": 617,
+          "total": 3513,
+          "calls": 2
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "publicWithExtra": false,
+    "public": true,
+    "extra": false,
+    "hidden": false
+  },
+  {
+    "round": 1,
+    "taskId": "08-json-patch",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "contract": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "decision": "APPROVE",
+    "accepted": true,
+    "reason": "APPROVE: The implementation correctly satisfies the contract: it applies set/delete/append dot-path operations immutably without mutating the input object, explicitly rejects prototype pollution keys (`__proto__`, `constructor`, `prototype`), and passes all verification testing.",
+    "source": "const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype'])\n\nfunction checkKey(key) {\n  if (FORBIDDEN.has(key)) {\n    throw new Error('Forbidden prototype pollution path')\n  }\n}\n\nexport function applyOps(obj, ops) {\n  let cur = obj != null && typeof obj === 'object' ? obj : {}\n\n  for (const op of ops) {\n    const parts = op.path.split('.')\n    for (const part of parts) {\n      checkKey(part)\n    }\n    cur = applyOpImmutably(cur, parts, op)\n  }\n  return cur\n}\n\nfunction applyOpImmutably(obj, parts, op) {\n  const [head, ...rest] = parts\n\n  if (rest.length === 0) {\n    const last = head\n    checkKey(last)\n    if (op.op === 'set') {\n      const copy = Array.isArray(obj) ? [...obj] : { ...(obj || {}) }\n      copy[last] = op.value\n      return copy\n    } else if (op.op === 'delete') {\n      if (obj == null || !(last in obj)) return obj\n      const copy = Array.isArray(obj) ? [...obj] : { ...obj }\n      if (Array.isArray(copy)) {\n        const idx = Number(last)\n        if (!isNaN(idx) && idx >= 0 && idx < copy.length) copy.splice(idx, 1)\n        else delete copy[last]\n      } else {\n        delete copy[last]\n      }\n      return copy\n    } else if (op.op === 'append') {\n      const target = obj != null && last in obj ? obj[last] : []\n      const appended = Array.isArray(target) ? [...target, op.value] : [op.value]\n      const copy = Array.isArray(obj) ? [...obj] : { ...(obj || {}) }\n      copy[last] = appended\n      return copy\n    }\n    return obj\n  } else {\n    if (obj == null || !(head in obj)) {\n      // If the intermediate path does not exist and operation is delete, we don't need to do anything.\n      if (op.op === 'delete') return obj\n    }\n    const nextObj = (obj != null && typeof obj === 'object' && head in obj) ? obj[head] : {}\n    const updatedNext = applyOpImmutably(nextObj, rest, op)\n    // If updating resulted in an unchanged/empty reference or no-op delete where nextObj didn't have it, avoid creating empty objects.\n    const copy = Array.isArray(obj) ? [...obj] : { ...(obj || {}) }\n    copy[head] = updatedNext\n    return copy\n  }\n}\n",
+    "codeHash": "66a0a23c494629a93272b90017accf80d8ce60093a9291b0564c5611a956c18d",
+    "usage": {
+      "limit": 20000,
+      "total": 7371,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2329,
+          "maxOutputTokens": 3800,
+          "input": 1409,
+          "output": 610,
+          "total": 2019,
+          "ms": 13771
+        },
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 3063,
+          "maxOutputTokens": 3800,
+          "input": 2012,
+          "output": 380,
+          "total": 2392,
+          "ms": 5977
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2603,
+          "maxOutputTokens": 2400,
+          "input": 1574,
+          "output": 269,
+          "total": 1843,
+          "ms": 7133
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1685,
+          "maxOutputTokens": 450,
+          "input": 1065,
+          "output": 52,
+          "total": 1117,
+          "ms": 10767
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 3421,
+          "output": 990,
+          "total": 4411,
+          "calls": 2
+        },
+        "probe": {
+          "input": 1574,
+          "output": 269,
+          "total": 1843,
+          "calls": 1
+        },
+        "review": {
+          "input": 1065,
+          "output": 52,
+          "total": 1117,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "publicWithExtra": true,
+    "public": true,
+    "extra": true,
+    "hidden": true
+  },
+  {
+    "round": 2,
+    "taskId": "08-json-patch",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "contract": "1d7fd0dcb7b5bfc2703d80d420d769f0ff52f659840836b7b5373ed5cf57bc04",
+    "decision": "APPROVE",
+    "accepted": true,
+    "reason": "APPROVE: The implementation correctly satisfies the contract: it applies set/delete/append operations immutably without mutating the input object, checks every path segment to reject `__proto__`, `constructor`, and `prototype`, and handles missing paths appropriately.",
+    "source": "const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype'])\n\nfunction checkKey(key) {\n  if (FORBIDDEN.has(key)) {\n    throw new Error('Forbidden prototype path segment')\n  }\n}\n\nfunction cloneNode(val) {\n  if (Array.isArray(val)) {\n    return [...val]\n  }\n  if (val && typeof val === 'object') {\n    return { ...val }\n  }\n  return val\n}\n\nexport function applyOps(obj, ops) {\n  let root = cloneNode(obj)\n\n  for (const op of ops) {\n    const parts = op.path.split('.')\n    for (const part of parts) {\n      checkKey(part)\n    }\n\n    const traverseAndModify = (cur, index) => {\n      if (index === parts.length) {\n        return cur\n      }\n\n      const key = parts[index]\n      checkKey(key)\n\n      let nextVal\n      if (cur != null && typeof cur === 'object') {\n        nextVal = cloneNode(cur[key])\n      } else {\n        nextVal = {}\n      }\n\n      const modifiedChild = traverseAndModify(nextVal, index + 1)\n\n      const res = cloneNode(cur) || {}\n      if (index === parts.length - 1) {\n        if (op.op === 'set') {\n          res[key] = op.value\n        } else if (op.op === 'delete') {\n          if (res != null && typeof res === 'object') {\n            if (Array.isArray(res)) {\n              const numKey = Number(key)\n              if (!Number.isNaN(numKey) && numKey >= 0 && numKey < res.length) {\n                res.splice(numKey, 1)\n              }\n            } else {\n              delete res[key]\n            }\n          }\n        } else if (op.op === 'append') {\n          let arr = res[key]\n          if (!Array.isArray(arr)) {\n            arr = []\n          } else {\n            arr = [...arr]\n          }\n          arr.push(op.value)\n          res[key] = arr\n        }\n      } else {\n        res[key] = modifiedChild\n      }\n\n      return res\n    }\n\n    // For delete operation when parent path doesn't exist, we should be a no-op and preserve the object\n    const checkExists = (cur, index) => {\n      if (index === parts.length) return true\n      if (cur == null || typeof cur !== 'object') return false\n      return checkExists(cur[parts[index]], index + 1)\n    }\n\n    if (op.op === 'delete' && !checkExists(root, 0)) {\n      continue\n    }\n\n    root = traverseAndModify(root, 0)\n  }\n\n  return root\n}\n",
+    "codeHash": "dcd1c0cbf3f6f5d0c90a63c02a804e60df10725b4094e78ff8173efa3d89ad73",
+    "usage": {
+      "limit": 20000,
+      "total": 5220,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2329,
+          "maxOutputTokens": 3800,
+          "input": 1409,
+          "output": 733,
+          "total": 2142,
+          "ms": 4468
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2680,
+          "maxOutputTokens": 2400,
+          "input": 1600,
+          "output": 300,
+          "total": 1900,
+          "ms": 3633
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1776,
+          "maxOutputTokens": 450,
+          "input": 1127,
+          "output": 51,
+          "total": 1178,
+          "ms": 3225
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 1409,
+          "output": 733,
+          "total": 2142,
+          "calls": 1
+        },
+        "probe": {
+          "input": 1600,
+          "output": 300,
+          "total": 1900,
+          "calls": 1
+        },
+        "review": {
+          "input": 1127,
+          "output": 51,
+          "total": 1178,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "publicWithExtra": true,
+    "public": true,
+    "extra": true,
+    "hidden": true
+  },
+  {
+    "round": 2,
+    "taskId": "02-csv-parser",
+    "model": "gemini-3.5-flash-lite",
+    "budget": 20000,
+    "contract": "e8623485fe33f4ce42a4cb7e9a101712dce96fc5525b76fba91d56098ad2ad64",
+    "decision": "APPROVE",
+    "accepted": true,
+    "reason": "APPROVE: The code change successfully replaces a basic split-based CSV parser with a robust state-machine parser that correctly handles quoted commas, escaped double quotes (`\"\"`), CRLF line endings, and multiline quoted fields, matching all specified requirements and passing all tests.",
+    "source": "// RFC 4180 CSV parser\nexport function parseCsv(input) {\n  if (!input) return []\n  const rows = []\n  let currentRow = []\n  let currentField = ''\n  let inQuotes = false\n  let i = 0\n\n  while (i < input.length) {\n    const c = input[i]\n\n    if (inQuotes) {\n      if (c === '\"') {\n        if (i + 1 < input.length && input[i + 1] === '\"') {\n          currentField += '\"'\n          i += 2\n        } else {\n          inQuotes = false\n          i++\n        }\n      } else {\n        currentField += c\n        i++\n      }\n    } else {\n      if (c === '\"') {\n        inQuotes = true\n        i++\n      } else if (c === ',') {\n        currentRow.push(currentField)\n        currentField = ''\n        i++\n      } else if (c === '\\r' || c === '\\n') {\n        if (c === '\\r' && i + 1 < input.length && input[i + 1] === '\\n') {\n          i++\n        }\n        currentRow.push(currentField)\n        rows.push(currentRow)\n        currentRow = []\n        currentField = ''\n        i++\n      } else {\n        currentField += c\n        i++\n      }\n    }\n  }\n  currentRow.push(currentField)\n  rows.push(currentRow)\n  \n  // Handle trailing newline case where a trailing empty row shouldn't be added if input ends with newline\n  if (rows.length > 0) {\n    const lastRow = rows[rows.length - 1]\n    if (rows.length > 1 && lastRow.length === 1 && lastRow[0] === '' && (input.endsWith('\\n') || input.endsWith('\\r'))) {\n      rows.pop()\n    }\n  }\n\n  return rows\n}\n",
+    "codeHash": "c43e3fb481aa4b7a497d668aa0a2cf0f8f96d12faec4c5ee4632ad1da1fdd09d",
+    "usage": {
+      "limit": 20000,
+      "total": 5741,
+      "calls": [
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1980,
+          "maxOutputTokens": 3800,
+          "input": 1182,
+          "output": 509,
+          "total": 1691,
+          "ms": 4076
+        },
+        {
+          "role": "coder",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 2589,
+          "maxOutputTokens": 3800,
+          "input": 1685,
+          "output": 183,
+          "total": 1868,
+          "ms": 4067
+        },
+        {
+          "role": "probe",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1935,
+          "maxOutputTokens": 2400,
+          "input": 1137,
+          "output": 213,
+          "total": 1350,
+          "ms": 7472
+        },
+        {
+          "role": "review",
+          "model": "gemini-3.5-flash-lite",
+          "forecast": 1281,
+          "maxOutputTokens": 450,
+          "input": 778,
+          "output": 54,
+          "total": 832,
+          "ms": 7216
+        }
+      ],
+      "byRole": {
+        "coder": {
+          "input": 2867,
+          "output": 692,
+          "total": 3559,
+          "calls": 2
+        },
+        "probe": {
+          "input": 1137,
+          "output": 213,
+          "total": 1350,
+          "calls": 1
+        },
+        "review": {
+          "input": 778,
+          "output": 54,
+          "total": 832,
+          "calls": 1
+        }
+      },
+      "stopped": false,
+      "overrun": false
+    },
+    "publicWithExtra": true,
+    "public": true,
+    "extra": true,
+    "hidden": true
+  }
+]
