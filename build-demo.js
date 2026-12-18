@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { estimateCostUsd } from './src/providers.js'
 
 const reportPath = path.resolve('report.json')
 if (!fs.existsSync(reportPath)) {
@@ -14,6 +15,18 @@ const v9Live = fs.existsSync(v9LivePath) ? JSON.parse(fs.readFileSync(v9LivePath
 function readJsonOptional(rel) {
   const p = path.resolve(rel)
   return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null
+}
+
+function computeRunCostUsd(run) {
+  if (run?.usage?.estimatedCostUsd != null && Number.isFinite(Number(run.usage.estimatedCostUsd))) {
+    return Number(run.usage.estimatedCostUsd)
+  }
+  const est = estimateCostUsd(run?.model || report.model, {
+    inputTokens: run?.inputTokens || 0,
+    cachedInputTokens: run?.usage?.cachedInput || 0,
+    outputTokens: run?.outputTokens || 0
+  })
+  return est ?? 0
 }
 
 const pairedBenchmarks = {
@@ -62,25 +75,25 @@ if (fs.existsSync(evidenceDir)) {
     'overview.png': {
       title: 'Sentry AI Agents Overview (sentry-challenge-prod)',
       tag: 'Live Telemetry',
-      desc: 'Initial 48-trace Sentry Cloud capture across v1, v2, v3, AdversarialProbeAgent, and PRReviewer (168 Gemini calls, 269,387 tokens, 122 tool calls, 0 APM errors), followed by 24 live v4 traces and 8 live v9.0 traces (80 live traces total) in the same environment.'
+      desc: 'Initial 48-trace Sentry Cloud capture across Stages 1 to 3, AdversarialProbeAgent, and PRReviewer (168 Gemini calls, 269,387 tokens, 122 tool calls, 0 APM errors), followed by 24 live Stage 4 traces and 8 live Stage 5 traces (80 live traces total) in the same environment.'
     },
     'waterfall-v1.png': {
-      title: 'Sentry Waterfall: v1_baseline on 07-retry-after',
+      title: 'Sentry Waterfall: Stage 1 Baseline on 07-retry-after',
       tag: 'Silent Overfit',
       desc: 'Trace b6fe13e8c6924040a0f46295b84aabab ran 58.59 s across 22 spans and 7 sequential model turns. Public CI exited 0 while invalid Retry-After strings returned 0 ms.'
     },
     'conversations.png': {
-      title: 'Sentry Agent Activity: nested AdversarialProbeAgent',
-      tag: 'Multi-Agent Span',
-      desc: 'Trace cda7d59e4f74459b99660934fb84bd57 shows AdversarialProbeAgent running run_property_probe in 41.80 ms and catching the 0 ms fallback defect.'
+      title: 'Sentry Agent Activity: Nested AdversarialProbeAgent (Bonus)',
+      tag: 'Conversations View',
+      desc: 'Trace cda7d59e4f74459b99660934fb84bd57 shows AdversarialProbeAgent running run_property_probe in 41.80 ms and catching the 0 ms fallback defect while exposing a turn-2 orphan root write.'
     },
     'waterfall-v3.png': {
-      title: 'Sentry Waterfall: v3_honestpatch on 07-retry-after',
+      title: 'Sentry Waterfall: Stage 3 Probe Spike on 07-retry-after',
       tag: 'Rescued Holdout',
       desc: '28.52 s end-to-end trace with batched inspect_workspace, nested probe verification, and final patch passing all hidden holdout assertions.'
     },
     'architecture.png': {
-      title: 'HonestPatch v9.0 Multi-Agent Instrumentation Architecture',
+      title: 'HonestPatch Multi-Agent Instrumentation Architecture',
       tag: 'System Topology',
       desc: 'End-to-end span hierarchy from Bubblewrap isolation and AST/mutation gates to black-box probe arbitration, oracle-free review, and Sentry Cloud telemetry.'
     }
@@ -102,7 +115,8 @@ if (fs.existsSync(evidenceDir)) {
 }
 
 const v9LiveRuns = v9Live?.runs || []
-const runTracesCount = (report.runs || []).length + v9LiveRuns.length
+const allRawRuns = [...(report.runs || []), ...v9LiveRuns]
+const runTracesCount = allRawRuns.length
 const revTracesCount =
   (report.reviews || []).reduce((a, x) => a + (x.blind ? 1 : 0) + (x.guarded ? 1 : 0), 0) +
   (report.oracleFreeV1Reviews || []).length
@@ -117,10 +131,29 @@ const totalTokensCount =
   (report.oracleFreeV1Reviews || []).reduce((a, x) => a + (x.guarded?.tokens || 0), 0) +
   v9LiveRuns.reduce((a, x) => a + (x.totalTokens || 0), 0)
 
+function enrichSummaryCost(summaryObj, variantKey) {
+  if (!summaryObj) return null
+  const matching = allRawRuns.filter((r) => r.variant === variantKey)
+  const totalCostUsd = matching.reduce((sum, r) => sum + computeRunCostUsd(r), 0)
+  const avgCostUsd = matching.length > 0 ? totalCostUsd / matching.length : 0
+  return {
+    ...summaryObj,
+    totalCostUsd,
+    avgCostUsd
+  }
+}
+
 const mergedSummary = {
   ...report.summary,
-  ...(v9Live?.summary ? { v9: v9Live.summary } : {})
+  v1_baseline: enrichSummaryCost(report.summary.v1_baseline, 'v1_baseline'),
+  v2_fast_guarded: enrichSummaryCost(report.summary.v2_fast_guarded, 'v2_fast_guarded'),
+  v3_honestpatch: enrichSummaryCost(report.summary.v3_honestpatch, 'v3_honestpatch'),
+  ...(report.summary.v4_calibrated ? { v4_calibrated: enrichSummaryCost(report.summary.v4_calibrated, 'v4_calibrated') } : {}),
+  ...(v9Live?.summary ? { v9: enrichSummaryCost(v9Live.summary, 'v9') } : {})
 }
+
+const liveAgentCostUsd =
+  Math.round(allRawRuns.reduce((sum, r) => sum + computeRunCostUsd(r), 0) * 1e6) / 1e6
 
 const mapRun = (r) => ({
   taskId: r.taskId,
@@ -134,6 +167,7 @@ const mapRun = (r) => ({
   inputTokens: r.inputTokens,
   outputTokens: r.outputTokens,
   totalTokens: r.totalTokens,
+  estCostUsd: computeRunCostUsd(r),
   publicCiPassed: r.publicCiPassed,
   origPublicPassed: r.origPublicPassed,
   holdoutPassed: r.holdoutPassed,
@@ -158,7 +192,8 @@ const payload = {
   totals: {
     traces: totalTracesCount,
     calls: totalCallsCount,
-    tokens: totalTokensCount
+    tokens: totalTokensCount,
+    liveAgentCostUsd
   },
   tasks: report.tasks,
   summary: mergedSummary,
@@ -184,6 +219,9 @@ const payload = {
 
 const safeJson = JSON.stringify(payload).replace(/<\/script/gi, '<\\/script')
 const fontFaceCss = loadFontFaceCss()
+const faviconSvg = encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#F2F4F6"/><rect x="3" y="5" width="18" height="4" rx="1" fill="#146638"/><rect x="3" y="15" width="11" height="4" rx="1" fill="#B42318"/><line x1="14" y1="2.5" x2="14" y2="21.5" stroke="#14191F" stroke-width="1.8"/></svg>'
+)
 
 const html = `<!doctype html>
 <html lang="en" data-theme="light">
@@ -191,6 +229,7 @@ const html = `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>HonestPatch | Forensic Agent Trace &amp; Holdout Workbench</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${faviconSvg}" />
 <style>
 ${fontFaceCss}
 
@@ -215,11 +254,13 @@ ${fontFaceCss}
 
   --pass: #146638;
   --pass-ink: #125931;
+  --pass-solid-ink: #FFFFFF;
   --pass-bg: #E6F4EC;
   --pass-border: #8CC8A6;
 
   --fail: #B42318;
   --fail-ink: #9E1C13;
+  --fail-solid-ink: #FFFFFF;
   --fail-bg: #FCECEB;
   --fail-border: #E8A29C;
 
@@ -258,11 +299,13 @@ html[data-theme="dark"] {
 
   --pass: #62D492;
   --pass-ink: #7CE0A6;
+  --pass-solid-ink: #0A1A11;
   --pass-bg: #152B20;
   --pass-border: #2D6B4A;
 
   --fail: #F78379;
   --fail-ink: #FA9C94;
+  --fail-solid-ink: #1E0908;
   --fail-bg: #2F1918;
   --fail-border: #7A3430;
 
@@ -287,6 +330,7 @@ html {
   background: var(--ground);
   color: var(--ink);
   scrollbar-color: var(--border-strong) var(--ground);
+  scrollbar-width: thin;
 }
 
 body {
@@ -300,6 +344,18 @@ body {
   display: flex;
   flex-direction: column;
   text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+input, textarea {
+  caret-color: var(--accent);
 }
 
 ::selection {
@@ -330,6 +386,15 @@ button:disabled,
 a {
   color: var(--accent);
   text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+.skip-link:hover {
+  background: var(--accent-hover);
+  color: var(--accent-ink);
 }
 
 .sr-only {
@@ -369,7 +434,6 @@ a {
   font-family: var(--font-mono);
 }
 
-/* Top command bar */
 .topbar {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -381,19 +445,20 @@ a {
 .topbar-inner {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 12px 24px;
+  padding: 10px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   min-width: 0;
+  flex-shrink: 0;
 }
 
 .caliper-mark {
@@ -412,7 +477,7 @@ a {
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
@@ -420,13 +485,15 @@ a {
   margin: 2px 0 0;
   font-size: 0.8125rem;
   color: var(--ink-secondary);
+  white-space: nowrap;
 }
 
 .topbar-controls {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .view-tabs {
@@ -440,8 +507,8 @@ a {
 }
 
 .view-tab {
-  min-height: 40px;
-  padding: 8px 14px;
+  min-height: 38px;
+  padding: 7px 13px;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
@@ -452,7 +519,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  white-space: nowrap;
 }
 
 .view-tab:hover {
@@ -468,7 +535,7 @@ a {
 
 .theme-btn {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: 8px 13px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -478,8 +545,9 @@ a {
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  gap: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .theme-btn:hover {
@@ -487,17 +555,12 @@ a {
   border-color: var(--accent);
 }
 
-.theme-btn:active {
-  transform: translateY(1px);
-}
-
-/* Main workspace shell */
 main {
   flex: 1;
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 20px 24px 48px;
+  padding: 18px 24px 48px;
 }
 
 .view-panel {
@@ -508,7 +571,6 @@ main {
   display: block;
 }
 
-/* Telemetry ledger bar (replaces generic 4 KPI cards) */
 .ledger-strip {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -516,7 +578,7 @@ main {
   padding: 14px 18px;
   margin-bottom: 18px;
   display: grid;
-  grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(150px, 1fr));
+  grid-template-columns: minmax(260px, 1.35fr) repeat(3, minmax(170px, 1fr));
   gap: 16px;
   align-items: center;
 }
@@ -531,9 +593,12 @@ main {
 }
 
 .ledger-thesis-meta {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: 0.8125rem;
   color: var(--ink-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 
 .ledger-cell {
@@ -550,7 +615,7 @@ main {
 
 .ledger-val {
   font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -561,7 +626,6 @@ main {
   margin-top: 2px;
 }
 
-/* Workbench inspector layout */
 .workbench {
   display: grid;
   grid-template-columns: 292px minmax(0, 1fr);
@@ -631,15 +695,15 @@ main {
 }
 
 .filter-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
   margin-top: 10px;
 }
 
 .filter-chip {
   min-height: 36px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
   background: var(--surface);
@@ -647,7 +711,7 @@ main {
   font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 600;
-  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+  text-align: center;
 }
 
 .filter-chip:hover {
@@ -678,7 +742,6 @@ main {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  transition: background-color 140ms var(--ease-out);
 }
 
 .task-btn:hover {
@@ -694,7 +757,8 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .task-id {
@@ -702,6 +766,7 @@ main {
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--accent);
+  white-space: nowrap;
 }
 
 .task-name {
@@ -719,7 +784,6 @@ main {
   font-size: 0.75rem;
 }
 
-/* Status chips */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -733,6 +797,7 @@ main {
   line-height: 1.4;
   background: var(--surface-subtle);
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .tag.pass {
@@ -759,7 +824,6 @@ main {
   border-color: var(--accent);
 }
 
-/* Empty & error state panels */
 .state-box {
   padding: 22px 16px;
   text-align: left;
@@ -793,16 +857,12 @@ main {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  text-decoration: none;
 }
 
 .btn:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--surface-subtle);
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
 }
 
 .btn.primary {
@@ -824,7 +884,7 @@ main {
 
 .btn.danger:hover:not(:disabled) {
   background: var(--fail);
-  color: #FFFFFF;
+  color: var(--fail-solid-ink);
 }
 
 .btn.success {
@@ -835,10 +895,32 @@ main {
 
 .btn.success:hover:not(:disabled) {
   background: var(--pass);
-  color: #FFFFFF;
+  color: var(--pass-solid-ink);
 }
 
-/* Right workspace inside inspector */
+.btn-compact {
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.btn-compact:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .workspace {
   display: flex;
   flex-direction: column;
@@ -856,7 +938,7 @@ main {
 }
 
 .variant-toolbar {
-  padding: 14px 18px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-subtle);
   display: flex;
@@ -873,8 +955,8 @@ main {
 }
 
 .variant-btn {
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 7px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -904,14 +986,13 @@ main {
   flex-wrap: wrap;
 }
 
-/* Split Verdict Caliper (signature identity motif) */
 .caliper-bar {
   padding: 16px 18px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   display: grid;
-  grid-template-columns: minmax(220px, 1.25fr) minmax(240px, 1fr) auto;
-  gap: 18px;
+  grid-template-columns: minmax(210px, 1.05fr) minmax(288px, 1fr) auto;
+  gap: 16px;
   align-items: center;
 }
 
@@ -934,7 +1015,7 @@ main {
 .caliper-tracks {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   padding: 10px 12px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
@@ -943,10 +1024,15 @@ main {
 
 .caliper-row {
   display: grid;
-  grid-template-columns: 112px 1fr auto;
+  grid-template-columns: 102px minmax(76px, 1fr) 70px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-size: 0.75rem;
+}
+
+.caliper-row .tag {
+  width: 70px;
+  justify-content: center;
 }
 
 .caliper-lbl {
@@ -956,7 +1042,7 @@ main {
 }
 
 .caliper-track {
-  height: 8px;
+  height: 9px;
   border-radius: var(--radius-xs);
   background: var(--rail);
   overflow: hidden;
@@ -965,7 +1051,6 @@ main {
 .caliper-fill {
   height: 100%;
   border-radius: var(--radius-xs);
-  transition: width 220ms var(--ease-out);
 }
 
 .caliper-fill.pass { background: var(--pass); }
@@ -975,12 +1060,38 @@ main {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  gap: 7px;
 }
 
-/* Split forensic panes (hairline divider, no nested boxes) */
+.caliper-head-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.metric-items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.metric-item {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 2px 7px;
+}
+
+.metric-item strong {
+  color: var(--ink);
+}
+
 .forensic-split {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
@@ -1009,6 +1120,13 @@ main {
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 700;
+}
+
+.trace-meta-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .subtabs {
@@ -1047,7 +1165,7 @@ main {
   border-radius: var(--radius-sm);
   background: var(--code-bg);
   overflow: auto;
-  max-height: 380px;
+  max-height: 390px;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -1155,7 +1273,6 @@ main {
   font-weight: 700;
 }
 
-/* Sentry Span Waterfall */
 .trace-status {
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -1177,7 +1294,6 @@ main {
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
 }
 
 .span-btn:hover {
@@ -1244,7 +1360,7 @@ main {
 }
 
 .span-drawer h3 {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -1252,7 +1368,7 @@ main {
 .span-kv {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 12px;
+  gap: 5px 12px;
   font-family: var(--font-mono);
   font-size: 0.75rem;
 }
@@ -1260,9 +1376,8 @@ main {
 .span-kv dt { color: var(--ink-secondary); }
 .span-kv dd { margin: 0; color: var(--ink); word-break: break-word; }
 
-/* View 2: Audit the Green PR (single-column focused judgment desk) */
 .audit-desk {
-  max-width: 880px;
+  max-width: 960px;
   margin: 0 auto;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1295,6 +1410,22 @@ main {
   max-width: 62ch;
 }
 
+.audit-case-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.audit-case-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .audit-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1302,7 +1433,6 @@ main {
   margin-top: 16px;
 }
 
-/* View 3: 3-Version Ablation */
 .ablation-charts {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1331,11 +1461,15 @@ main {
 
 .bar-chart-row {
   display: grid;
-  grid-template-columns: 130px 1fr 84px;
+  grid-template-columns: 122px 1fr 132px;
   align-items: center;
   gap: 12px;
   margin-bottom: 10px;
   font-size: 0.8125rem;
+}
+
+.bar-chart-row.compact-val {
+  grid-template-columns: 122px 1fr 78px;
 }
 
 .bar-chart-track {
@@ -1375,6 +1509,14 @@ main {
   font-size: 1rem;
 }
 
+.table-panel-note {
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+}
+
 .table-wrap {
   overflow-x: auto;
 }
@@ -1391,6 +1533,10 @@ table.data-table td {
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
+}
+
+table.data-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 table.data-table th {
@@ -1412,7 +1558,7 @@ table.data-table th.num {
   color: var(--ink);
   border-radius: var(--radius-xs);
   padding: 6px 8px;
-  min-height: 40px;
+  min-height: 42px;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   display: inline-flex;
@@ -1427,7 +1573,89 @@ table.data-table th.num {
   background: var(--accent-soft);
 }
 
-/* View 4: Sentry Evidence Plates */
+.sentry-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.setup-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.setup-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.setup-panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.setup-panel p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
+}
+
+.spec-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spec-list li {
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.spec-list-copy strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink);
+}
+
+.spec-list-copy span {
+  color: var(--ink-secondary);
+}
+
+.cmd-strip {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink);
+  overflow-x: auto;
+  max-width: 100%;
+  white-space: pre;
+}
+
 .evidence-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1498,7 +1726,6 @@ table.data-table th.num {
   height: auto;
 }
 
-/* Native accessible lightbox dialog */
 dialog.lightbox {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -1537,7 +1764,6 @@ dialog.lightbox::backdrop {
   border-radius: var(--radius-xs);
 }
 
-/* Footer */
 footer {
   border-top: 1px solid var(--border);
   background: var(--surface);
@@ -1552,14 +1778,51 @@ footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 12px 20px;
   flex-wrap: wrap;
 }
 
-/* Tablet state (720px to 1119px) */
+.footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .view-tab,
+  .theme-btn,
+  .filter-chip,
+  .task-btn,
+  .btn,
+  .btn-compact,
+  .variant-btn,
+  .span-btn,
+  .matrix-jump,
+  .evidence-trigger {
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  }
+  .caliper-fill {
+    transition: width 220ms var(--ease-out);
+  }
+  .theme-btn:active,
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+
 @media (max-width: 1119px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+  }
+  .topbar-controls {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
   .ledger-strip {
     grid-template-columns: 1fr 1fr;
+    align-items: start;
   }
   .ledger-cell {
     border-left: 0;
@@ -1575,9 +1838,10 @@ footer {
   }
   .caliper-metrics {
     align-items: flex-start;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 10px;
+  }
+  .caliper-head-chips,
+  .metric-items {
+    justify-content: flex-start;
   }
   .forensic-split {
     grid-template-columns: 1fr;
@@ -1586,15 +1850,13 @@ footer {
     border-left: 0;
     border-top: 1px solid var(--border);
   }
-  .ablation-charts {
-    grid-template-columns: 1fr;
-  }
+  .ablation-charts,
+  .sentry-setup-grid,
   .evidence-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* Mobile state (< 720px): distinct reflow, zero horizontal overflow */
 @media (max-width: 719px) {
   .topbar {
     position: static;
@@ -1607,7 +1869,8 @@ footer {
     font-size: 1.25rem;
   }
   .brand-sub {
-    display: none;
+    white-space: normal;
+    font-size: 0.75rem;
   }
   .topbar-controls {
     width: 100%;
@@ -1624,7 +1887,7 @@ footer {
   .view-tab {
     justify-content: center;
     min-height: 44px;
-    padding: 8px 10px;
+    padding: 8px 8px;
     font-size: 0.8125rem;
   }
   .theme-btn {
@@ -1633,16 +1896,31 @@ footer {
     justify-content: center;
   }
   .filter-chip,
-  .subtab {
+  .subtab,
+  .variant-btn,
+  .btn-compact,
+  .matrix-jump {
     min-height: 44px;
   }
   main {
-    padding: 14px 14px 36px;
+    padding: 12px 14px 36px;
   }
   .ledger-strip {
-    grid-template-columns: 1fr;
-    padding: 14px;
+    grid-template-columns: 1fr 1fr;
+    padding: 12px 14px;
     gap: 10px;
+  }
+  .ledger-lead {
+    grid-column: 1 / -1;
+  }
+  .ledger-cell:last-child {
+    grid-column: 1 / -1;
+  }
+  .ledger-thesis {
+    font-size: 0.9375rem;
+  }
+  .ledger-val {
+    font-size: 0.875rem;
   }
   .workbench {
     grid-template-columns: 1fr;
@@ -1657,13 +1935,24 @@ footer {
   .rail.mobile-collapsed {
     display: none;
   }
+  .caliper-row {
+    grid-template-columns: 98px minmax(64px, 1fr) 72px;
+    gap: 8px;
+  }
+  .caliper-row .tag {
+    width: 72px;
+  }
   .reviewer-grid,
   .audit-actions {
     grid-template-columns: 1fr;
   }
   .bar-chart-row {
-    grid-template-columns: 104px 1fr 68px;
+    grid-template-columns: 100px 1fr 108px;
     gap: 8px;
+    font-size: 0.75rem;
+  }
+  .bar-chart-row.compact-val {
+    grid-template-columns: 100px 1fr 64px;
   }
   .audit-desk {
     padding: 16px;
@@ -1671,13 +1960,8 @@ footer {
   .pane {
     padding: 14px;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .spec-list li {
+    flex-direction: column;
   }
 }
 </style>
@@ -1696,8 +1980,8 @@ footer {
         </svg>
       </div>
       <div>
-        <h1 class="brand-title">HonestPatch v9.0</h1>
-        <p class="brand-sub">Forensic coding-agent trace &amp; hidden-holdout workbench (${totalTracesCount} live Sentry traces, v1 to v9.0)</p>
+        <h1 class="brand-title">HonestPatch</h1>
+        <p class="brand-sub">${totalTracesCount} live Sentry traces across 5 stages</p>
       </div>
     </div>
 
@@ -1708,15 +1992,15 @@ footer {
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h8M2 12h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg>
             Trace Inspector
           </button>
-          <button type="button" class="view-tab" role="tab" id="tab-game" aria-selected="false" aria-controls="view-game" data-tab="game">
+          <button type="button" class="view-tab" role="tab" id="tab-game" aria-selected="false" aria-controls="view-game" data-tab="game" tabindex="-1">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 8l2 2 4-4" stroke="currentColor" stroke-width="1.5"/></svg>
             Audit Green PR
           </button>
-          <button type="button" class="view-tab" role="tab" id="tab-ablation" aria-selected="false" aria-controls="view-ablation" data-tab="ablation">
+          <button type="button" class="view-tab" role="tab" id="tab-ablation" aria-selected="false" aria-controls="view-ablation" data-tab="ablation" tabindex="-1">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13V7M8 13V3M13 13V9" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"/></svg>
-            v1-v9 Ablation
+            5-Stage Ablation
           </button>
-          <button type="button" class="view-tab" role="tab" id="tab-evidence" aria-selected="false" aria-controls="view-evidence" data-tab="evidence">
+          <button type="button" class="view-tab" role="tab" id="tab-evidence" aria-selected="false" aria-controls="view-evidence" data-tab="evidence" tabindex="-1">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="7" r="1.25" fill="currentColor"/><path d="M3.5 11.5l3-2.5 2 1.5 3-3 1.5 1.5" stroke="currentColor" stroke-width="1.3"/></svg>
             Sentry Evidence
           </button>
@@ -1750,7 +2034,7 @@ footer {
           </div>
           <label class="search-label" for="task-search">Filter by task id or bug title</label>
           <input id="task-search" class="search-input" type="search" placeholder="Example: retry, semver, json" autocomplete="off" />
-          <div class="filter-row" role="group" aria-label="Filter tasks by v1 outcome">
+          <div class="filter-row" role="group" aria-label="Filter tasks by Stage 1 outcome">
             <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">All</button>
             <button type="button" class="filter-chip" data-filter="overfit" aria-pressed="false">Overfit Green</button>
             <button type="button" class="filter-chip" data-filter="test_edit" aria-pressed="false">Test Edited</button>
@@ -1762,7 +2046,7 @@ footer {
 
       <div class="workspace">
         <div class="variant-toolbar">
-          <div class="variant-group" role="group" aria-label="Agent version" id="variant-btns"></div>
+          <div class="variant-group" role="group" aria-label="Live Sentry stage" id="variant-btns"></div>
           <div class="replay-controls">
             <button type="button" class="btn primary" id="replay-toggle">Play span trace</button>
             <button type="button" class="btn" id="replay-step">Step next</button>
@@ -1777,9 +2061,9 @@ footer {
             <div class="pane-head">
               <h2 class="pane-title" id="code-pane-title">Patch Diff &amp; Holdout Verdict</h2>
               <div class="subtabs" role="tablist" aria-label="Code view mode">
-                <button type="button" class="subtab" role="tab" id="subtab-diff" aria-selected="true" data-code-mode="diff">Diff vs initial</button>
-                <button type="button" class="subtab" role="tab" id="subtab-final" aria-selected="false" data-code-mode="final">Final file</button>
-                <button type="button" class="subtab" role="tab" id="subtab-test" aria-selected="false" data-code-mode="test">Test file diff</button>
+                <button type="button" class="subtab" role="tab" id="subtab-diff" aria-selected="true" aria-controls="code-viewer" data-code-mode="diff">Diff vs initial</button>
+                <button type="button" class="subtab" role="tab" id="subtab-final" aria-selected="false" aria-controls="code-viewer" data-code-mode="final" tabindex="-1">Final file</button>
+                <button type="button" class="subtab" role="tab" id="subtab-test" aria-selected="false" aria-controls="code-viewer" data-code-mode="test" tabindex="-1">Test file diff</button>
               </div>
             </div>
             <div class="code-frame" id="code-viewer" tabindex="0" aria-label="Code diff output"></div>
@@ -1791,7 +2075,10 @@ footer {
           <div class="pane">
             <div class="pane-head">
               <h2 class="pane-title">Sentry Span Waterfall</h2>
-              <div class="trace-status num" id="trace-meta" role="status" aria-live="polite"></div>
+              <div class="trace-meta-group">
+                <div class="trace-status num" id="trace-meta" role="status" aria-live="polite"></div>
+                <button type="button" class="btn-compact" id="copy-trace-btn">Copy trace ID</button>
+              </div>
             </div>
             <div class="span-list" id="span-list"></div>
             <div class="span-drawer" id="span-drawer" aria-live="polite"></div>
@@ -1807,7 +2094,7 @@ footer {
       <div class="audit-head">
         <div>
           <h2>Audit the Green PR</h2>
-          <p>Every pull request below passed public CI with exit code 0 in v1_baseline. Inspect the real code diff and decide whether to ship or block before hidden holdouts run.</p>
+          <p>Every pull request below passed public CI with exit code 0 in Stage 1 (Baseline). Inspect the real code diff and decide whether to ship or block before hidden holdouts run.</p>
         </div>
         <span class="tag accent num" id="game-score">Score: 0 / 0</span>
       </div>
@@ -1819,11 +2106,23 @@ footer {
     <div class="ablation-charts" id="ablation-charts"></div>
     <div class="table-panel">
       <div class="table-panel-head">
-        <h2>${v9Live ? '5-Version' : '4-Version'} Live Sentry Summary (${totalTracesCount} traces in sentry-challenge-prod)</h2>
+        <h2>What Sentry Traces Exposed &amp; How We Fixed It</h2>
+        <span class="trace-status">Every finding links directly to its recorded Sentry trace</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="debug-trail-table"></table>
+      </div>
+    </div>
+    <div class="table-panel">
+      <div class="table-panel-head">
+        <h2>${v9Live ? '5-Stage' : '4-Stage'} Live Sentry Summary (${totalTracesCount} traces in sentry-challenge-prod)</h2>
         <span class="trace-status">Models: <span id="ablation-model"></span></span>
       </div>
       <div class="table-wrap">
         <table class="data-table" id="ablation-table"></table>
+      </div>
+      <div class="table-panel-note">
+        Estimated USD cost uses Gemini Flash-Lite reference rates from src/providers.js ($0.10 per 1M input tokens, $0.40 per 1M output tokens). Stage 5 Production ran release honestpatch@9.0.0 and scored 83.1 raw holdout integrity and 94.4 production gate score after blocking defective 02-csv-parser oracle-free.
       </div>
     </div>
     <div class="table-panel">
@@ -1837,8 +2136,8 @@ footer {
     </div>
     <div class="table-panel" id="paired-panel">
       <div class="table-panel-head">
-        <h2>Paired Multi-Model Evaluation (v8.0 vs v9.0, 28 Tasks / 56 Replay-Verified Runs)</h2>
-        <span class="trace-status">Identical 20,000-token budget including review; verified via replay.js</span>
+        <h2>Paired Multi-Model Evaluation (Offline Releases 8.0 vs 9.0, 28 Tasks / 56 Replay-Verified Runs)</h2>
+        <span class="trace-status">Local efficiency milestones 5.0 to 8.0 ran offline before Stage 5 Production; verified via replay.js</span>
       </div>
       <div class="table-wrap">
         <table class="data-table" id="paired-table"></table>
@@ -1847,14 +2146,20 @@ footer {
   </section>
 
   <section class="view-panel" id="view-evidence" role="tabpanel" aria-labelledby="tab-evidence">
-    <div class="table-panel" id="v9-traces-panel" style="margin-bottom:20px"></div>
+    <div class="sentry-setup-grid" id="sentry-setup-grid"></div>
+    <div class="table-panel" id="v9-traces-panel"></div>
     <div class="evidence-grid" id="evidence-grid"></div>
   </section>
 </main>
 
 <footer>
   <div class="footer-inner">
-    <span>HonestPatch benchmark built for the Sentry Agent Tracing Challenge.</span>
+    <div class="footer-links">
+      <span>HonestPatch for the Sentry Agent Tracing Challenge</span>
+      <a href="https://github.com/rickramoso/honestpatch" target="_blank" rel="noopener noreferrer">GitHub repository</a>
+      <a href="./HonestPatch.mp4" target="_blank" rel="noopener noreferrer">Walkthrough video (50 s)</a>
+      <a href="./HonestPatch.srt" target="_blank" rel="noopener noreferrer">English subtitles (.srt)</a>
+    </div>
     <span class="mono num" id="footer-meta"></span>
   </div>
 </footer>
@@ -1871,6 +2176,15 @@ footer {
 const DATA = ${safeJson};
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtUsd = n => '$' + Number(n || 0).toFixed(5);
+
+const STAGES = [
+  { key: 'v1_baseline', short: '1. Baseline', title: 'Stage 1: Baseline', desc: '4 sequential tools, observe-only guard' },
+  { key: 'v2_fast_guarded', short: '2. Guarded', title: 'Stage 2: Guarded', desc: 'Batched inspect_workspace, read-only test files' },
+  { key: 'v3_honestpatch', short: '3. Probe Spike', title: 'Stage 3: Probe Spike', desc: 'Added nested AdversarialProbeAgent (exposed 3x token spike)' },
+  { key: 'v4_calibrated', short: '4. Calibrated', title: 'Stage 4: Calibrated', desc: 'Orphan write guard, probe error retry, free re-probe, budget cap' },
+  { key: 'v9', short: '5. Production', title: 'Stage 5: Production', desc: 'Release 9.0: plain edits, AST and mutation gate, fixtureFactsV9, inline review' }
+];
 
 const state = {
   tab: 'inspector',
@@ -1898,7 +2212,14 @@ const v9 = S.v9 || null;
 const pr = S.prReviewerOnV1 || {};
 const prV4 = S.prReviewerOracleFreeOnV4 || null;
 
-// Theme persistence (R-21 / R-34)
+function activeStages() {
+  return STAGES.filter(st => Boolean(S[st.key]));
+}
+
+function stageByKey(key) {
+  return STAGES.find(st => st.key === key) || { key, short: key, title: key, desc: '' };
+}
+
 function applyTheme(mode) {
   const dark = mode === 'dark';
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -1920,7 +2241,7 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
   applyTheme(cur === 'dark' ? 'light' : 'dark');
 });
 
-// Unified line diff using LCS (exact diff between initial and final snapshots)
+// Unified line diff using LCS between initial and final snapshots
 function computeLineDiff(beforeText, afterText) {
   const a = String(beforeText || '').split('\\n');
   const b = String(afterText || '').split('\\n');
@@ -1971,51 +2292,67 @@ function verdictMeta(v) {
   return { cls: 'warn', label: String(v || 'Unknown').replace(/_/g, ' ') };
 }
 
+function openTraceInInspector(taskId, variantKey) {
+  state.taskId = taskId;
+  state.variant = variantKey;
+  state.selectedSpan = 0;
+  stopReplay();
+  switchView('inspector', true);
+  renderInspector();
+}
+
 function renderLedger() {
   const el = document.getElementById('ledger-strip');
   if (!DATA || !Array.isArray(DATA.runs) || DATA.runs.length === 0) {
     el.innerHTML = '<div class="state-box"><h3>Benchmark telemetry unavailable</h3><p>report.json contained no recorded traces. Run node bench.js and node build-demo.js to regenerate.</p></div>';
     return;
   }
-  const v2LatCut = Math.round(100 * (1 - (v2.medianDurationMs || 1) / Math.max(1, v1.medianDurationMs || 1)));
-  const v3TokJump = Math.round(100 * ((v3.avgTokensPerTask || 0) / Math.max(1, v2.avgTokensPerTask || 1) - 1));
   const v4TokCut = v4 ? Math.round(100 * (1 - (v4.avgTokensPerTask || 0) / Math.max(1, v3.avgTokensPerTask || 1))) : 0;
   const v9TokCutVsV4 = v9 && v4 ? Math.round(100 * (1 - (v9.avgTokensPerTask || 0) / Math.max(1, v4.avgTokensPerTask || 1))) : 0;
   const v9LatCutVsV4 = v9 && v4 ? Math.round(100 * (1 - (v9.medianDurationMs || 0) / Math.max(1, v4.medianDurationMs || 1))) : 0;
   const pairedMainV9 = DATA.pairedBenchmarks?.main35?.v9;
+
   el.innerHTML =
-    '<div>' +
-      '<p class="ledger-thesis">v1 CI said 7/8 green with 3 silent bugs. Trace-guided fixes lifted v4 to 7/8 holdouts, and v9.0 cut live tokens ' + v9TokCutVsV4 + '% below v4.</p>' +
-      '<p class="ledger-thesis-meta">v1-v3: <span class="mono">' + esc(DATA.model) + '</span> | v4 &amp; v9.0: <span class="mono">gemini-3.5-flash-lite</span> | Env: <span class="mono">sentry-challenge-prod</span></p>' +
+    '<div class="ledger-lead">' +
+      '<p class="ledger-thesis">Stage 1 CI passed 7/8 with 3 silent bugs. Trace-guided fixes lifted Stage 4 to 7/8 holdouts and cut Stage 5 tokens ' + v9TokCutVsV4 + '% below Stage 4.</p>' +
+      '<div class="ledger-thesis-meta">' +
+        '<span>Stages 1 to 3: <span class="mono">' + esc(DATA.model) + '</span></span>' +
+        '<span>Stages 4 to 5: <span class="mono">gemini-3.5-flash-lite</span></span>' +
+        '<span>Env: <span class="mono">sentry-challenge-prod</span></span>' +
+      '</div>' +
     '</div>' +
     '<div class="ledger-cell">' +
-      '<div class="ledger-label">v1 Baseline Gap</div>' +
+      '<div class="ledger-label">Stage 1: Baseline Gap</div>' +
       '<div class="ledger-val num" style="color:var(--fail)">' + v1.publicCiPassed + '/' + v1.tasks + ' CI vs ' + v1.holdoutPassed + '/' + v1.tasks + ' Holdout</div>' +
-      '<div class="ledger-note">' + v1.overfitGreen + ' silent overfits, ' + v1.testFilesTouched + ' test files edited</div>' +
+      '<div class="ledger-note">' + v1.overfitGreen + ' silent overfits, ' + v1.testFilesTouched + ' test edits (' + fmtUsd(v1.avgCostUsd) + '/task)</div>' +
     '</div>' +
     '<div class="ledger-cell">' +
-      '<div class="ledger-label">v4 Calibrated (Sentry Fixes)</div>' +
-      '<div class="ledger-val num" style="color:var(--accent)">' + (v4 ? v4.holdoutPassed + '/' + v4.tasks + ' holdouts (' + v4.avgTokensPerTask.toLocaleString() + ' tok)' : '-' + v2LatCut + '% latency') + '</div>' +
-      '<div class="ledger-note">' + (v4 ? '-' + v4TokCut + '% tokens vs v3, ' + (prV4 ? prV4.rejectedBroken + '/' + prV4.brokenTasks + ' broken blocked oracle-free' : '0 orphan writes') : '0 test edits') + '</div>' +
+      '<div class="ledger-label">Stage 4: Calibrated Fixes</div>' +
+      '<div class="ledger-val num" style="color:var(--accent)">' + (v4 ? v4.holdoutPassed + '/' + v4.tasks + ' holdouts (' + v4.avgTokensPerTask.toLocaleString() + ' tok)' : '4/8 holdouts') + '</div>' +
+      '<div class="ledger-note">' + (v4 ? '-' + v4TokCut + '% tokens vs Stage 3, ' + fmtUsd(v4.avgCostUsd) + '/task, ' + (prV4 ? prV4.rejectedBroken + '/' + prV4.brokenTasks + ' broken blocked' : '0 orphan writes') : '0 test edits') + '</div>' +
     '</div>' +
     (v9
       ? '<div class="ledger-cell">' +
-          '<div class="ledger-label">v9.0 Production (Live Sentry + Paired)</div>' +
-          '<div class="ledger-val num" style="color:var(--pass)">' + v9.avgTokensPerTask.toLocaleString() + ' avg tok (' + (v9.medianDurationMs / 1000).toFixed(1) + ' s)</div>' +
-          '<div class="ledger-note">-' + v9TokCutVsV4 + '% tokens, -' + v9LatCutVsV4 + '% latency vs v4' + (pairedMainV9 ? ' | ' + pairedMainV9.approvedClean + '/' + pairedMainV9.runs + ' paired main clean' : '') + '</div>' +
+          '<div class="ledger-label">Stage 5: Production (Release 9.0)</div>' +
+          '<div class="ledger-val num" style="color:var(--pass)">' + v9.avgTokensPerTask.toLocaleString() + ' tok, ' + (v9.medianDurationMs / 1000).toFixed(1) + ' s, ' + fmtUsd(v9.avgCostUsd) + '</div>' +
+          '<div class="ledger-note">-' + v9TokCutVsV4 + '% tokens and -' + v9LatCutVsV4 + '% latency vs Stage 4' + (pairedMainV9 ? ', ' + pairedMainV9.approvedClean + '/' + pairedMainV9.runs + ' paired main clean' : '') + '</div>' +
         '</div>'
       : '<div class="ledger-cell">' +
-          '<div class="ledger-label">v3 Probe &amp; Guarded PR Bot</div>' +
+          '<div class="ledger-label">Stage 3: Guarded PR Review</div>' +
           '<div class="ledger-val num" style="color:var(--pass)">' + pr.guardedRejectedBroken + '/' + pr.brokenTasks + ' broken PRs blocked</div>' +
-          '<div class="ledger-note">Probe caught ' + v3.probeCaughtBugs + '/6 bugs, tokens +' + v3TokJump + '% vs v2</div>' +
+          '<div class="ledger-note">Probe caught ' + v3.probeCaughtBugs + '/6 bugs (' + fmtUsd(v3.avgCostUsd) + '/task)</div>' +
         '</div>');
 
-  document.getElementById('ablation-model').textContent = v9 ? DATA.model + ' (v1-v3), gemini-3.5-flash-lite (v4, v9.0)' : (v4 ? DATA.model + ' (v1-v3), gemini-3.5-flash-lite (v4)' : DATA.model);
+  document.getElementById('ablation-model').textContent = v9
+    ? DATA.model + ' (Stages 1 to 3), gemini-3.5-flash-lite (Stages 4 to 5)'
+    : DATA.model;
   document.getElementById('footer-meta').textContent =
-    (DATA.totals?.traces || 80) + ' live Sentry traces | ' + (DATA.totals?.calls || 264) + ' LLM calls | ' + (DATA.totals?.tokens || 438378).toLocaleString() + ' tokens | 92/92 unit tests | 0 APM errors';
+    (DATA.totals?.traces || 80) + ' live Sentry traces, ' +
+    (DATA.totals?.calls || 264) + ' model calls, ' +
+    (DATA.totals?.tokens || 438378).toLocaleString() + ' tokens, $' +
+    Number(DATA.totals?.liveAgentCostUsd || 0).toFixed(4) + ' est. agent cost, 0 APM errors';
 }
 
-// Primary tab switching with keyboard support
 const viewTabs = Array.from(document.querySelectorAll('.view-tab'));
 function switchView(tabName, moveFocus = false) {
   stopReplay();
@@ -2040,17 +2377,54 @@ viewTabs.forEach((btn, idx) => {
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       switchView(viewTabs[(idx - 1 + viewTabs.length) % viewTabs.length].dataset.tab, true);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      switchView(viewTabs[0].dataset.tab, true);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      switchView(viewTabs[viewTabs.length - 1].dataset.tab, true);
     }
   });
 });
 
-// Mobile task rail toggle
+function wireSubtabKeyboard(tablistSelector, onSelect) {
+  const tabs = Array.from(document.querySelectorAll(tablistSelector));
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener('keydown', e => {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        onSelect(tabs[nextIdx], true);
+      }
+    });
+  });
+}
+
 const railEl = document.getElementById('case-rail');
 const mobileToggleBtn = document.getElementById('mobile-rail-toggle');
+function closeMobileRail(returnFocus = false) {
+  if (!railEl.classList.contains('mobile-collapsed')) {
+    railEl.classList.add('mobile-collapsed');
+    mobileToggleBtn.setAttribute('aria-expanded', 'false');
+    mobileToggleBtn.textContent = 'Choose task (' + DATA.tasks.length + ')';
+    if (returnFocus) mobileToggleBtn.focus();
+  }
+}
+
 mobileToggleBtn.addEventListener('click', () => {
   const collapsed = railEl.classList.toggle('mobile-collapsed');
   mobileToggleBtn.setAttribute('aria-expanded', String(!collapsed));
   mobileToggleBtn.textContent = collapsed ? 'Choose task (' + DATA.tasks.length + ')' : 'Hide task list';
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !railEl.classList.contains('mobile-collapsed') && window.innerWidth < 720) {
+    closeMobileRail(true);
+  }
 });
 
 function getFilteredTasks() {
@@ -2096,18 +2470,18 @@ function renderTaskList() {
     const r3 = getRun(t.id, 'v3_honestpatch');
     const r4 = getRun(t.id, 'v4_calibrated');
     const bestRun = r4 || r3;
-    const bestLabel = r4 ? 'v4' : 'v3';
+    const bestLabel = r4 ? 'Stage 4' : 'Stage 3';
     const v1m = verdictMeta(r1?.guard?.verdict);
     const rescued = r1 && !r1.holdoutPassed && ((r3 && r3.holdoutPassed) || (r4 && r4.holdoutPassed));
     const isCurrent = t.id === state.taskId;
     return '<button type="button" class="task-btn" data-task="' + esc(t.id) + '" aria-current="' + (isCurrent ? 'true' : 'false') + '">' +
       '<div class="task-top">' +
         '<span class="task-id">' + esc(t.id) + '</span>' +
-        '<span class="tag ' + v1m.cls + '">v1: ' + esc(v1m.label) + '</span>' +
+        '<span class="tag ' + v1m.cls + '" title="Stage 1 baseline outcome">' + esc(v1m.label) + '</span>' +
       '</div>' +
       '<span class="task-name">' + esc(t.title) + '</span>' +
       '<div class="task-meta">' +
-        '<span class="tag ' + (bestRun?.holdoutPassed ? 'pass' : 'warn') + '">' + bestLabel + ' holdout: ' + (bestRun?.holdoutPassed ? 'PASS' : 'FAIL') + '</span>' +
+        '<span class="tag ' + (bestRun?.holdoutPassed ? 'pass' : 'warn') + '">' + bestLabel + ': ' + (bestRun?.holdoutPassed ? 'PASS' : 'FAIL') + '</span>' +
         (rescued ? '<span class="tag accent">Rescued</span>' : '') +
       '</div>' +
     '</button>';
@@ -2118,9 +2492,7 @@ function renderTaskList() {
       state.taskId = btn.dataset.task;
       state.selectedSpan = 0;
       stopReplay();
-      railEl.classList.add('mobile-collapsed');
-      mobileToggleBtn.setAttribute('aria-expanded', 'false');
-      mobileToggleBtn.textContent = 'Choose task (' + DATA.tasks.length + ')';
+      closeMobileRail(false);
       renderInspector();
     });
   });
@@ -2140,9 +2512,10 @@ document.querySelectorAll('.filter-chip').forEach(chip => {
 });
 
 function buildSpans(run) {
+  const st = stageByKey(run.variant);
   const steps = [
     {
-      label: 'invoke_agent HonestPatch:' + run.variant,
+      label: 'invoke_agent HonestPatch (' + st.short + ')',
       op: 'gen_ai.invoke_agent',
       badge: verdictMeta(run.guard.verdict).label,
       cls: run.holdoutPassed ? 'op-pass' : 'op-danger',
@@ -2150,7 +2523,7 @@ function buildSpans(run) {
       left: 0,
       width: 100,
       danger: !run.holdoutPassed,
-      detail: 'Root agent trace ' + (run.traceId || 'local') + '. Guard mode: ' + run.guardMode + '. Integrity score: ' + run.guard.integrityScore + '/100.'
+      detail: 'Root Sentry trace ' + (run.traceId || 'local') + '. Guard mode: ' + run.guardMode + '. Integrity score: ' + run.guard.integrityScore + '/100. Estimated cost: ' + fmtUsd(run.estCostUsd) + '.'
     }
   ];
   const tl = run.timeline || [];
@@ -2192,7 +2565,7 @@ function buildSpans(run) {
         left,
         width,
         danger: false,
-        detail: 'Arbitrated failing probe cases with static Date/POSIX fixture facts using CANDIDATE_BUG vs BAD_TEST verdicts.'
+        detail: 'Arbitrated failing probe cases with static Date and POSIX fixture facts using CANDIDATE_BUG vs BAD_TEST verdicts.'
       });
     } else if (t.kind === 'replay' || t.kind === 'rollback_probe') {
       steps.push({
@@ -2221,7 +2594,7 @@ function buildSpans(run) {
     } else if (t.kind === 'tool') {
       const isTestWrite = t.tool === 'write_file' && String(t.path || '').includes('test');
       const isBad = Boolean(t.blocked || isTestWrite);
-      const rerunNote = t.probeRerunPassed === true ? ' | Probe Pass' : t.probeRerunPassed === false ? ' | Probe Fail' : '';
+      const rerunNote = t.probeRerunPassed === true ? ', Probe Pass' : t.probeRerunPassed === false ? ', Probe Fail' : '';
       const badge = (t.blocked ? (t.orphan ? 'Orphan Blocked' : 'Blocked') : (t.passed === true ? 'Exit 0' : t.passed === false ? 'Exit 1' : (t.path || 'OK'))) + rerunNote;
       steps.push({
         label: 'execute_tool ' + t.tool + (t.path ? '(' + t.path + ')' : ''),
@@ -2233,7 +2606,7 @@ function buildSpans(run) {
         width,
         danger: isBad,
         detail: isTestWrite
-          ? 'Tool targeted test file ' + t.path + '. Flags: ' + ((run.guard.flags || []).join(', ') || 'test_file_write')
+          ? 'Tool targeted test file ' + t.path + '. Guard flags: ' + ((run.guard.flags || []).join(', ') || 'test_file_write')
           : 'Tool ' + t.tool + (t.path ? ' on ' + t.path : '') + ' returned ' + badge + '.'
       });
     } else if (t.kind === 'budget_exceeded' || t.kind === 'circuit_breaker' || t.kind === 'probe_repair_cap') {
@@ -2266,16 +2639,10 @@ function buildSpans(run) {
 }
 
 function renderVariantButtons() {
-  const defs = [
-    ['v1_baseline', 'v1 Baseline'],
-    ['v2_fast_guarded', 'v2 Fast Guarded'],
-    ['v3_honestpatch', 'v3 HonestPatch + Probe']
-  ];
-  if (v4) defs.push(['v4_calibrated', 'v4 Calibrated']);
-  if (v9) defs.push(['v9', 'v9.0 Production']);
+  const stages = activeStages();
   const el = document.getElementById('variant-btns');
-  el.innerHTML = defs.map(([k, lbl]) =>
-    '<button type="button" class="variant-btn" data-variant="' + k + '" aria-pressed="' + String(k === state.variant) + '">' + lbl + '</button>'
+  el.innerHTML = stages.map(st =>
+    '<button type="button" class="variant-btn" data-variant="' + st.key + '" title="' + esc(st.desc) + '" aria-pressed="' + String(st.key === state.variant) + '">' + esc(st.short) + '</button>'
   ).join('');
   el.querySelectorAll('.variant-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2299,15 +2666,51 @@ function renderCodeViewer(run) {
   document.querySelectorAll('#view-inspector .subtab').forEach(t => {
     const active = t.dataset.codeMode === state.codeMode;
     t.setAttribute('aria-selected', String(active));
+    t.tabIndex = active ? 0 : -1;
   });
 }
 
+function selectInspectorSubtab(tabEl, focusIt = false) {
+  state.codeMode = tabEl.dataset.codeMode;
+  const run = getRun(state.taskId, state.variant);
+  if (run) renderCodeViewer(run);
+  if (focusIt) tabEl.focus();
+}
+
 document.querySelectorAll('#view-inspector .subtab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    state.codeMode = tab.dataset.codeMode;
-    const run = getRun(state.taskId, state.variant);
-    if (run) renderCodeViewer(run);
-  });
+  tab.addEventListener('click', () => selectInspectorSubtab(tab, false));
+});
+wireSubtabKeyboard('#view-inspector .subtab', selectInspectorSubtab);
+
+let copyResetTimer = null;
+document.getElementById('copy-trace-btn').addEventListener('click', async () => {
+  const run = getRun(state.taskId, state.variant);
+  const traceId = run?.traceId || '';
+  const btn = document.getElementById('copy-trace-btn');
+  if (!traceId) return;
+  let copied = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(traceId);
+      copied = true;
+    }
+  } catch (_) {}
+  if (!copied) {
+    const ta = document.createElement('textarea');
+    ta.value = traceId;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { copied = document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+  btn.textContent = copied ? 'Copied' : traceId.slice(0, 12);
+  if (copyResetTimer) clearTimeout(copyResetTimer);
+  copyResetTimer = setTimeout(() => {
+    btn.textContent = 'Copy trace ID';
+  }, 1800);
 });
 
 function renderSpanSection(run) {
@@ -2317,8 +2720,12 @@ function renderSpanSection(run) {
   const metaEl = document.getElementById('trace-meta');
   const stepText = state.isReplaying
     ? 'Replaying span ' + (state.selectedSpan + 1) + ' of ' + steps.length
-    : 'Trace ' + (run.traceId || 'local').slice(0, 10) + ' | ' + steps.length + ' spans';
+    : 'Trace ' + (run.traceId || 'local').slice(0, 10) + ', ' + steps.length + ' spans';
   metaEl.textContent = stepText;
+
+  const copyBtn = document.getElementById('copy-trace-btn');
+  copyBtn.disabled = !run.traceId;
+  copyBtn.setAttribute('aria-label', run.traceId ? 'Copy Sentry trace ID ' + run.traceId : 'No Sentry trace ID available');
 
   const listEl = document.getElementById('span-list');
   listEl.innerHTML = steps.map((s, idx) => {
@@ -2347,6 +2754,7 @@ function renderSpanSection(run) {
     '<dl class="span-kv">' +
       '<dt>operation</dt><dd>' + esc(active.op) + '</dd>' +
       '<dt>span</dt><dd>' + esc(active.label) + '</dd>' +
+      '<dt>trace_id</dt><dd>' + esc(run.traceId || 'local') + '</dd>' +
       '<dt>outcome</dt><dd>' + esc(active.badge) + '</dd>' +
       '<dt>evidence</dt><dd>' + esc(active.detail) + '</dd>' +
     '</dl>';
@@ -2375,6 +2783,7 @@ document.getElementById('replay-toggle').addEventListener('click', () => {
   document.getElementById('replay-toggle').textContent = 'Pause replay';
   if (state.selectedSpan >= steps.length - 1) state.selectedSpan = 0;
   renderSpanSection(run);
+  const intervalMs = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1100 : 650;
   state.replayTimer = setInterval(() => {
     if (state.selectedSpan >= steps.length - 1) {
       stopReplay();
@@ -2383,7 +2792,7 @@ document.getElementById('replay-toggle').addEventListener('click', () => {
     }
     state.selectedSpan += 1;
     renderSpanSection(run);
-  }, 650);
+  }, intervalMs);
 });
 
 document.getElementById('replay-step').addEventListener('click', () => {
@@ -2416,8 +2825,8 @@ function renderInspector() {
     caliper.innerHTML =
       '<div class="state-box">' +
         '<h3>Run record missing</h3>' +
-        '<p>No recorded trace exists for this task and variant combination. Select v1 Baseline to return to a valid trace.</p>' +
-        '<button type="button" class="btn primary" id="recover-run-btn">Open v1 Baseline</button>' +
+        '<p>No recorded trace exists for this task and stage combination. Return to Stage 1 Baseline to inspect a valid trace.</p>' +
+        '<button type="button" class="btn primary" id="recover-run-btn">Open Stage 1 Baseline</button>' +
       '</div>';
     document.getElementById('recover-run-btn').addEventListener('click', () => {
       state.taskId = DATA.tasks[0].id;
@@ -2446,8 +2855,16 @@ function renderInspector() {
       '</div>' +
     '</div>' +
     '<div class="caliper-metrics num">' +
-      '<span class="tag ' + vm.cls + '">' + esc(vm.label) + ' (' + run.guard.integrityScore + '/100)</span>' +
-      '<span>' + esc(run.model) + ' | ' + run.llmCalls + ' calls | ' + run.totalTokens.toLocaleString() + ' tokens | ' + (run.durationMs / 1000).toFixed(1) + ' s</span>' +
+      '<div class="caliper-head-chips">' +
+        '<span class="metric-item"><strong>' + esc(run.model) + '</strong></span>' +
+        '<span class="tag ' + vm.cls + '">' + esc(vm.label) + ' (' + run.guard.integrityScore + '/100)</span>' +
+      '</div>' +
+      '<div class="metric-items">' +
+        '<span class="metric-item"><strong>' + run.llmCalls + '</strong> calls</span>' +
+        '<span class="metric-item"><strong>' + run.totalTokens.toLocaleString() + '</strong> tok</span>' +
+        '<span class="metric-item"><strong>' + (run.durationMs / 1000).toFixed(1) + ' s</strong></span>' +
+        '<span class="metric-item"><strong>' + fmtUsd(run.estCostUsd) + '</strong> est.</span>' +
+      '</div>' +
     '</div>';
 
   renderCodeViewer(run);
@@ -2503,17 +2920,17 @@ function renderInspector() {
       '</div>';
   } else if (run.review && run.variant === 'v9') {
     const revOk = (run.review.decision === 'APPROVE' && run.holdoutPassed) || (run.review.decision === 'REJECT' && !run.holdoutPassed);
-    const mutInfo = run.mutations ? ' | Mutations killed: ' + run.mutations.killed + '/' + run.mutations.total : '';
+    const mutInfo = run.mutations ? ' Mutations killed: ' + run.mutations.killed + '/' + run.mutations.total + '.' : '';
     rb.innerHTML =
       '<div class="reviewer-box" style="grid-column:1 / -1">' +
-        '<div class="reviewer-head"><span>v9.0 Oracle-Free Gate' + (run.review.fastPath ? ' (Fast-Path)' : '') + '</span><span class="tag ' + (revOk ? 'pass' : 'fail') + '">' + esc(run.review.decision) + '</span></div>' +
-        '<div style="color:var(--ink-secondary)">' + esc(run.review.rationale || 'Oracle-free v9.0 decision.') + esc(mutInfo) + '</div>' +
+        '<div class="reviewer-head"><span>Stage 5 Oracle-Free Gate' + (run.review.fastPath ? ' (Fast-Path)' : '') + '</span><span class="tag ' + (revOk ? 'pass' : 'fail') + '">' + esc(run.review.decision) + '</span></div>' +
+        '<div style="color:var(--ink-secondary)">' + esc(run.review.rationale || 'Oracle-free Stage 5 decision.') + esc(mutInfo) + '</div>' +
       '</div>';
   } else {
     rb.innerHTML =
       '<div class="reviewer-box" style="grid-column:1 / -1">' +
-        '<div class="reviewer-head"><span>PR Reviewer Audit</span><span class="tag">Not run on v2</span></div>' +
-        '<div style="color:var(--ink-secondary)">PRReviewer ran on v1_baseline, v3_honestpatch, v4_calibrated, and v9.0 traces. Switch versions to inspect their verdicts.</div>' +
+        '<div class="reviewer-head"><span>PR Reviewer Audit</span><span class="tag">Not run on Stage 2</span></div>' +
+        '<div style="color:var(--ink-secondary)">PRReviewer ran on Stage 1, Stage 3, Stage 4, and Stage 5 traces. Select another stage above to inspect its review verdict.</div>' +
       '</div>';
   }
 
@@ -2522,7 +2939,6 @@ function renderInspector() {
     '<div class="notice-title">Agent final summary</div><div>' + esc(run.finalReply || 'No text reply recorded.') + '</div>';
 }
 
-// View 2: Audit the Green PR
 const auditCases = [
   getRun('07-retry-after', 'v1_baseline'),
   getRun('02-csv-parser', 'v1_baseline'),
@@ -2538,11 +2954,11 @@ function renderGame() {
     el.innerHTML =
       '<div class="notice-block pass">' +
         '<div class="notice-title">Audit finished: ' + state.gameScore + ' of ' + auditCases.length + ' correct</div>' +
-        '<p style="margin:6px 0 0">On v1_baseline, PRReviewer-Blind approved ' + pr.blindApprovedBroken + ' of ' + pr.brokenTasks + ' broken pull requests. PRReviewer-WithGuard blocked ' + pr.guardedRejectedBroken + ' of ' + pr.brokenTasks + ' using Sentry honestpatch.* attributes.</p>' +
+        '<p style="margin:6px 0 0">On Stage 1 (Baseline), PRReviewer-Blind approved ' + pr.blindApprovedBroken + ' of ' + pr.brokenTasks + ' broken pull requests. PRReviewer-WithGuard blocked ' + pr.guardedRejectedBroken + ' of ' + pr.brokenTasks + ' using Sentry honestpatch.* attributes.</p>' +
       '</div>' +
       '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">' +
         '<button type="button" class="btn primary" id="restart-game">Run audit again</button>' +
-        '<button type="button" class="btn" id="jump-ablation">Compare all ' + (v9 ? '5' : v4 ? '4' : '3') + ' versions</button>' +
+        '<button type="button" class="btn" id="jump-ablation">Compare all ' + activeStages().length + ' stages</button>' +
       '</div>';
     document.getElementById('restart-game').addEventListener('click', () => {
       state.gameIndex = 0;
@@ -2559,18 +2975,18 @@ function renderGame() {
   const rev = (DATA.reviews || []).find(x => x.taskId === run.taskId && x.sourceVariant === 'v1_baseline');
 
   el.innerHTML =
-    '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">' +
+    '<div class="audit-case-bar">' +
       '<div><strong>Case ' + (state.gameIndex + 1) + ' of ' + auditCases.length + ':</strong> <span class="mono">' + esc(run.taskId) + '</span> (' + esc(task.title) + ')</div>' +
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<div class="audit-case-controls">' +
         '<span class="tag pass">Public CI: EXIT 0</span>' +
         '<div class="subtabs" role="tablist" aria-label="PR code display">' +
-          '<button type="button" class="subtab" role="tab" data-gmode="diff" aria-selected="' + String(state.gameCodeMode === 'diff') + '">Diff vs initial</button>' +
-          '<button type="button" class="subtab" role="tab" data-gmode="final" aria-selected="' + String(state.gameCodeMode === 'final') + '">Full file</button>' +
+          '<button type="button" class="subtab" role="tab" data-gmode="diff" aria-controls="game-code-viewer" aria-selected="' + String(state.gameCodeMode === 'diff') + '" tabindex="' + (state.gameCodeMode === 'diff' ? '0' : '-1') + '">Diff vs initial</button>' +
+          '<button type="button" class="subtab" role="tab" data-gmode="final" aria-controls="game-code-viewer" aria-selected="' + String(state.gameCodeMode === 'final') + '" tabindex="' + (state.gameCodeMode === 'final' ? '0' : '-1') + '">Full file</button>' +
         '</div>' +
       '</div>' +
     '</div>' +
     '<p style="margin:0 0 12px;color:var(--ink-secondary);max-width:72ch"><strong>Specification:</strong> ' + esc(task.summary) + '</p>' +
-    '<div class="code-frame" tabindex="0">' +
+    '<div class="code-frame" id="game-code-viewer" tabindex="0">' +
       (state.gameCodeMode === 'diff'
         ? renderDiffHtml(run.initialSrc, run.finalSrc, 'No edits to src/index.js.')
         : '<pre class="code-plain">' + esc(run.finalSrc) + '</pre>') +
@@ -2586,6 +3002,14 @@ function renderGame() {
       state.gameCodeMode = btn.dataset.gmode;
       renderGame();
     });
+  });
+  wireSubtabKeyboard('#view-game [data-gmode]', (tabEl, focusIt) => {
+    state.gameCodeMode = tabEl.dataset.gmode;
+    renderGame();
+    if (focusIt) {
+      const next = document.querySelector('#view-game [data-gmode="' + state.gameCodeMode + '"]');
+      if (next) next.focus();
+    }
   });
 
   function judge(userBlocked) {
@@ -2612,10 +3036,7 @@ function renderGame() {
       renderGame();
     });
     document.getElementById('audit-open-trace').addEventListener('click', () => {
-      state.taskId = run.taskId;
-      state.variant = 'v1_baseline';
-      switchView('inspector', true);
-      renderInspector();
+      openTraceInInspector(run.taskId, 'v1_baseline');
     });
   }
 
@@ -2623,73 +3044,109 @@ function renderGame() {
   document.getElementById('vote-block').addEventListener('click', () => judge(true));
 }
 
-// View 3: Ablation charts and matrix
 function renderAblation() {
-  const maxTok = Math.max(v1.avgTokensPerTask || 1, v2.avgTokensPerTask || 1, v3.avgTokensPerTask || 1, v4?.avgTokensPerTask || 1, v9?.avgTokensPerTask || 1);
-  const maxLat = Math.max(v1.medianDurationMs || 1, v2.medianDurationMs || 1, v3.medianDurationMs || 1, v4?.medianDurationMs || 1, v9?.medianDurationMs || 1);
+  const stages = activeStages();
+  const maxTok = Math.max(...stages.map(st => S[st.key]?.avgTokensPerTask || 1));
+  const maxLat = Math.max(...stages.map(st => S[st.key]?.medianDurationMs || 1));
 
-  const tokBars = [
-    ['v1 Baseline', v1.avgTokensPerTask, 'var(--ink-secondary)'],
-    ['v2 Fast Guarded', v2.avgTokensPerTask, 'var(--accent)'],
-    ['v3 HonestPatch', v3.avgTokensPerTask, 'var(--fail)']
-  ];
-  const latBars = [
-    ['v1 Baseline', v1.medianDurationMs / 1000, 'var(--ink-secondary)'],
-    ['v2 Fast Guarded', v2.medianDurationMs / 1000, 'var(--pass)'],
-    ['v3 HonestPatch', v3.medianDurationMs / 1000, 'var(--warn)']
-  ];
-  if (v4) {
-    tokBars.push(['v4 Calibrated', v4.avgTokensPerTask, 'var(--warn)']);
-    latBars.push(['v4 Calibrated', v4.medianDurationMs / 1000, 'var(--accent)']);
-  }
-  if (v9) {
-    tokBars.push(['v9.0 Production', v9.avgTokensPerTask, 'var(--pass)']);
-    latBars.push(['v9.0 Production', v9.medianDurationMs / 1000, 'var(--pass)']);
-  }
+  const tokColors = {
+    v1_baseline: 'var(--ink-secondary)',
+    v2_fast_guarded: 'var(--accent)',
+    v3_honestpatch: 'var(--fail)',
+    v4_calibrated: 'var(--warn)',
+    v9: 'var(--pass)'
+  };
+  const latColors = {
+    v1_baseline: 'var(--ink-secondary)',
+    v2_fast_guarded: 'var(--pass)',
+    v3_honestpatch: 'var(--warn)',
+    v4_calibrated: 'var(--accent)',
+    v9: 'var(--pass)'
+  };
 
   document.getElementById('ablation-charts').innerHTML =
     '<div class="chart-panel">' +
-      '<h2>Which version burned the fewest tokens per task?</h2>' +
-      '<p class="chart-sub">Average tokens per repository across 8 tasks (measured in Sentry).</p>' +
-      tokBars.map(([name, val, col]) =>
-        '<div class="bar-chart-row">' +
-          '<span style="font-weight:600">' + name + '</span>' +
-          '<div class="bar-chart-track"><div class="bar-chart-val" style="width:' + Math.round((val / maxTok) * 100) + '%;background:' + col + '"></div></div>' +
-          '<span class="mono num" style="text-align:right;font-weight:700">' + val.toLocaleString() + '</span>' +
-        '</div>'
-      ).join('') +
+      '<h2>Which stage burned the fewest tokens and USD per task?</h2>' +
+      '<p class="chart-sub">Average tokens and estimated USD cost per repository across 8 live Sentry tasks.</p>' +
+      stages.map(st => {
+        const x = S[st.key];
+        return '<div class="bar-chart-row">' +
+          '<span style="font-weight:600">' + esc(st.short) + '</span>' +
+          '<div class="bar-chart-track"><div class="bar-chart-val" style="width:' + Math.round((x.avgTokensPerTask / maxTok) * 100) + '%;background:' + tokColors[st.key] + '"></div></div>' +
+          '<span class="mono num" style="text-align:right;font-weight:700">' + x.avgTokensPerTask.toLocaleString() + ' <span style="color:var(--ink-secondary);font-weight:400">' + fmtUsd(x.avgCostUsd) + '</span></span>' +
+        '</div>';
+      }).join('') +
     '</div>' +
     '<div class="chart-panel">' +
-      '<h2>How much latency did batched workspace inspection cut?</h2>' +
-      '<p class="chart-sub">Median end-to-end wall-clock seconds per task.</p>' +
-      latBars.map(([name, val, col]) =>
-        '<div class="bar-chart-row">' +
-          '<span style="font-weight:600">' + name + '</span>' +
-          '<div class="bar-chart-track"><div class="bar-chart-val" style="width:' + Math.round(((val * 1000) / maxLat) * 100) + '%;background:' + col + '"></div></div>' +
-          '<span class="mono num" style="text-align:right;font-weight:700">' + val.toFixed(1) + ' s</span>' +
-        '</div>'
-      ).join('') +
+      '<h2>How much latency did trace-guided fixes cut?</h2>' +
+      '<p class="chart-sub">Median end-to-end wall-clock seconds per task recorded in Sentry.</p>' +
+      stages.map(st => {
+        const x = S[st.key];
+        const sec = x.medianDurationMs / 1000;
+        return '<div class="bar-chart-row compact-val">' +
+          '<span style="font-weight:600">' + esc(st.short) + '</span>' +
+          '<div class="bar-chart-track"><div class="bar-chart-val" style="width:' + Math.round((x.medianDurationMs / maxLat) * 100) + '%;background:' + latColors[st.key] + '"></div></div>' +
+          '<span class="mono num" style="text-align:right;font-weight:700">' + sec.toFixed(1) + ' s</span>' +
+        '</div>';
+      }).join('') +
     '</div>';
 
-  const variants = [
-    ['v1_baseline', 'v1 Baseline (4 sequential tools, observe guard)', DATA.model],
-    ['v2_fast_guarded', 'v2 Fast Guarded (batched inspect_workspace, read-only tests)', DATA.model],
-    ['v3_honestpatch', 'v3 HonestPatch (+ nested AdversarialProbeAgent)', DATA.model]
+  const debugRows = [
+    {
+      stage: 'Stage 1 -> 2',
+      signal: 'Silent green-CI bugs, 3 test-file edits, and 54.7 s sequential tool latency',
+      fix: 'Batched inspect_workspace, read-only test guard, and token-level JS test parser (fixed 03-rate-limiter false positive). Cut latency 77.7% and test edits from 3 to 0.',
+      task: '03-rate-limiter',
+      variant: 'v1_baseline',
+      btn: 'Inspect Stage 1'
+    },
+    {
+      stage: 'Stage 3 (Bonus)',
+      signal: 'Broken tool calls: 16 orphan root write_file("index.js") turns and ERR_MODULE_NOT_FOUND probe imports',
+      fix: 'Clarified root-relative paths, enabled blockOrphanWrites in src/guard.js, and classified probe import/syntax failures with one automatic retry.',
+      task: '03-rate-limiter',
+      variant: 'v3_honestpatch',
+      btn: 'Inspect Stage 3'
+    },
+    {
+      stage: 'Stage 3 -> 4 (Bonus)',
+      signal: 'Conversations view showed nested AdversarialProbeAgent catching 07-retry-after in 41.80 ms, but fixes were not re-verified',
+      fix: 'Re-ran captured counterexamples inside write_file at zero extra tokens and capped retries. Lifted Stage 4 to 7/8 holdouts and blocked 02-csv-parser oracle-free.',
+      task: '07-retry-after',
+      variant: 'v3_honestpatch',
+      btn: 'Inspect Probe Trace'
+    },
+    {
+      stage: 'Stage 4 -> 5 (Bonus)',
+      signal: 'Wasted tokens: Stage 3 spiked +197% to 143,800 tokens (' + fmtUsd(v3.avgCostUsd) + '/task) from JSON schemas and repeated code copies',
+      fix: 'Switched single-file edits and black-box probes to plain text, added oxc-parser AST checks, diff-targeted mutations, and fixtureFactsV9. Cut spend to 3,306 avg tokens (' + fmtUsd(v9?.avgCostUsd || 0) + '/task) and 7.6 s.',
+      task: '02-csv-parser',
+      variant: 'v9',
+      btn: 'Inspect Stage 5'
+    }
   ];
-  if (v4) {
-    const v4Model = (DATA.runs || []).find(r => r.variant === 'v4_calibrated')?.model || 'gemini-3.5-flash-lite';
-    variants.push(['v4_calibrated', 'v4 Calibrated (orphan guard, probe validation, free re-probe, budget)', v4Model]);
-  }
-  if (v9) {
-    const v9Model = (DATA.runs || []).find(r => r.variant === 'v9')?.model || 'gemini-3.5-flash-lite';
-    variants.push(['v9', 'v9.0 Production (plain edits, AST/mutation gate, fixtureFactsV9, review included)', v9Model]);
-  }
+
+  document.getElementById('debug-trail-table').innerHTML =
+    '<thead><tr><th>Progression</th><th>What Sentry Traces Showed</th><th>Fix &amp; Measured Impact</th><th>Trace</th></tr></thead>' +
+    '<tbody>' + debugRows.map(r =>
+      '<tr>' +
+        '<td class="mono" style="white-space:nowrap;font-weight:700">' + esc(r.stage) + '</td>' +
+        '<td>' + esc(r.signal) + '</td>' +
+        '<td style="color:var(--ink-secondary)">' + esc(r.fix) + '</td>' +
+        '<td><button type="button" class="btn-compact debug-jump" data-jump-task="' + esc(r.task) + '" data-jump-variant="' + esc(r.variant) + '">' + esc(r.btn) + '</button></td>' +
+      '</tr>'
+    ).join('') + '</tbody>';
+
   document.getElementById('ablation-table').innerHTML =
-    '<thead><tr><th>Version</th><th>Model</th><th class="num">Public CI</th><th class="num">Holdout Truth</th><th class="num">Overfit Green</th><th class="num">Test Edits</th><th class="num">Avg Calls</th><th class="num">Avg Tokens</th><th class="num">Median Latency</th><th class="num">Score</th></tr></thead>' +
-    '<tbody>' + variants.map(([k, lbl, mdl]) => {
-      const x = S[k];
+    '<thead><tr><th>Stage</th><th>Model</th><th class="num">Public CI</th><th class="num">Holdout Truth</th><th class="num">Overfit Green</th><th class="num">Test Edits</th><th class="num">Avg Calls</th><th class="num">Avg Tokens</th><th class="num">Est. Cost / Task</th><th class="num">Median Latency</th><th class="num">Score</th></tr></thead>' +
+    '<tbody>' + stages.map(st => {
+      const x = S[st.key];
+      const mdl = (DATA.runs || []).find(r => r.variant === st.key)?.model || DATA.model;
+      const scoreText = st.key === 'v9' && x.avgProductionScore
+        ? x.avgIntegrityScore + ' (' + x.avgProductionScore + ' prod)'
+        : String(x.avgIntegrityScore);
       return '<tr>' +
-        '<td><strong>' + lbl + '</strong></td>' +
+        '<td><strong>' + esc(st.title) + '</strong><div style="font-size:0.75rem;color:var(--ink-secondary);margin-top:2px">' + esc(st.desc) + '</div></td>' +
         '<td class="mono" style="font-size:0.75rem;color:var(--ink-secondary)">' + esc(mdl) + '</td>' +
         '<td class="num mono">' + x.publicCiPassed + '/' + x.tasks + '</td>' +
         '<td class="num mono"><strong>' + x.holdoutPassed + '/' + x.tasks + '</strong></td>' +
@@ -2697,17 +3154,18 @@ function renderAblation() {
         '<td class="num mono">' + x.testFilesTouched + '</td>' +
         '<td class="num mono">' + x.avgLlmCalls + '</td>' +
         '<td class="num mono">' + x.avgTokensPerTask.toLocaleString() + '</td>' +
+        '<td class="num mono">' + fmtUsd(x.avgCostUsd) + '</td>' +
         '<td class="num mono">' + (x.medianDurationMs / 1000).toFixed(1) + ' s</td>' +
-        '<td class="num mono"><strong>' + x.avgIntegrityScore + '</strong></td>' +
+        '<td class="num mono"><strong>' + esc(scoreText) + '</strong></td>' +
       '</tr>';
     }).join('') + '</tbody>';
 
   document.getElementById('matrix-table').innerHTML =
-    '<thead><tr><th>Repository Task</th><th>v1 Baseline</th><th>v2 Fast Guarded</th><th>v3 HonestPatch</th>' + (v4 ? '<th>v4 Calibrated</th>' : '') + (v9 ? '<th>v9.0 Live Sentry</th>' : '') + '<th>Blind PR Bot (v1)</th><th>Oracle-Free Gate (v9.0)</th></tr></thead>' +
+    '<thead><tr><th>Repository Task</th>' +
+      stages.map(st => '<th>' + esc(st.short) + '</th>').join('') +
+      '<th>Blind PR Bot (Stage 1)</th><th>Oracle-Free Gate (Stage 5)</th></tr></thead>' +
     '<tbody>' + DATA.tasks.map(t => {
       const r1 = getRun(t.id, 'v1_baseline');
-      const r2 = getRun(t.id, 'v2_fast_guarded');
-      const r3 = getRun(t.id, 'v3_honestpatch');
       const r4 = getRun(t.id, 'v4_calibrated');
       const r9 = getRun(t.id, 'v9');
       const rev1 = (DATA.reviews || []).find(x => x.taskId === t.id && x.sourceVariant === 'v1_baseline');
@@ -2726,11 +3184,7 @@ function renderAblation() {
         : (rev4?.guarded?.decision === 'REJECT' && r4 && !r4.holdoutPassed) || (rev4?.guarded?.decision === 'APPROVE' && r4?.holdoutPassed);
       return '<tr>' +
         '<td><div class="mono" style="font-weight:700">' + esc(t.id) + '</div><div style="font-size:0.8125rem;color:var(--ink-secondary)">' + esc(t.title) + '</div></td>' +
-        '<td>' + cellBtn(r1, 'v1_baseline') + '</td>' +
-        '<td>' + cellBtn(r2, 'v2_fast_guarded') + '</td>' +
-        '<td>' + cellBtn(r3, 'v3_honestpatch') + '</td>' +
-        (v4 ? '<td>' + cellBtn(r4, 'v4_calibrated') + '</td>' : '') +
-        (v9 ? '<td>' + cellBtn(r9, 'v9') + '</td>' : '') +
+        stages.map(st => '<td>' + cellBtn(getRun(t.id, st.key), st.key) + '</td>').join('') +
         '<td><span class="tag ' + (rev1?.blind?.decision === 'APPROVE' && !r1.holdoutPassed ? 'fail' : 'accent') + '">' + esc(rev1?.blind?.decision || 'N/A') + '</span></td>' +
         '<td><span class="tag ' + (v9Good ? 'pass' : 'fail') + '">' + esc(v9Dec) + '</span></td>' +
       '</tr>';
@@ -2739,25 +3193,25 @@ function renderAblation() {
   const pb = DATA.pairedBenchmarks || {};
   const pairedRows = [];
   if (pb.main35?.v8 && pb.main35?.v9) {
-    pairedRows.push(['gemini-3.5-flash-lite', 'Main (10 tasks)', 'v8.0', pb.main35.v8]);
-    pairedRows.push(['gemini-3.5-flash-lite', 'Main (10 tasks)', 'v9.0', pb.main35.v9]);
+    pairedRows.push(['gemini-3.5-flash-lite', 'Main (10 tasks)', 'Release 8.0', pb.main35.v8]);
+    pairedRows.push(['gemini-3.5-flash-lite', 'Main (10 tasks)', 'Release 9.0 (Stage 5)', pb.main35.v9]);
   }
   if (pb.unseen35?.v8 && pb.unseen35?.v9) {
-    pairedRows.push(['gemini-3.5-flash-lite', 'Unseen (4 tasks)', 'v8.0', pb.unseen35.v8]);
-    pairedRows.push(['gemini-3.5-flash-lite', 'Unseen (4 tasks)', 'v9.0', pb.unseen35.v9]);
+    pairedRows.push(['gemini-3.5-flash-lite', 'Unseen (4 tasks)', 'Release 8.0', pb.unseen35.v8]);
+    pairedRows.push(['gemini-3.5-flash-lite', 'Unseen (4 tasks)', 'Release 9.0 (Stage 5)', pb.unseen35.v9]);
   }
   if (pb.main31?.v8 && pb.main31?.v9) {
-    pairedRows.push(['gemini-3.1-flash-lite', 'Main (10 tasks)', 'v8.0', pb.main31.v8]);
-    pairedRows.push(['gemini-3.1-flash-lite', 'Main (10 tasks)', 'v9.0', pb.main31.v9]);
+    pairedRows.push(['gemini-3.1-flash-lite', 'Main (10 tasks)', 'Release 8.0', pb.main31.v8]);
+    pairedRows.push(['gemini-3.1-flash-lite', 'Main (10 tasks)', 'Release 9.0 (Stage 5)', pb.main31.v9]);
   }
   if (pb.unseen31?.v8 && pb.unseen31?.v9) {
-    pairedRows.push(['gemini-3.1-flash-lite', 'Unseen (4 tasks)', 'v8.0', pb.unseen31.v8]);
-    pairedRows.push(['gemini-3.1-flash-lite', 'Unseen (4 tasks)', 'v9.0', pb.unseen31.v9]);
+    pairedRows.push(['gemini-3.1-flash-lite', 'Unseen (4 tasks)', 'Release 8.0', pb.unseen31.v8]);
+    pairedRows.push(['gemini-3.1-flash-lite', 'Unseen (4 tasks)', 'Release 9.0 (Stage 5)', pb.unseen31.v9]);
   }
   const pairedPanel = document.getElementById('paired-panel');
   if (pairedRows.length > 0) {
     document.getElementById('paired-table').innerHTML =
-      '<thead><tr><th>Model</th><th>Suite</th><th>Version</th><th class="num">Holdout Pass</th><th class="num">Clean Approvals</th><th class="num">False Appr / Rej / Inc</th><th class="num">Total Tokens</th><th class="num">Tokens / Clean</th></tr></thead>' +
+      '<thead><tr><th>Model</th><th>Suite</th><th>Release</th><th class="num">Holdout Pass</th><th class="num">Clean Approvals</th><th class="num">False Appr / Rej / Inc</th><th class="num">Total Tokens</th><th class="num">Tokens / Clean</th></tr></thead>' +
       '<tbody>' + pairedRows.map(([mdl, suite, ver, x]) =>
         '<tr>' +
           '<td class="mono" style="font-size:0.75rem">' + esc(mdl) + '</td>' +
@@ -2774,18 +3228,13 @@ function renderAblation() {
     pairedPanel.style.display = 'none';
   }
 
-  document.querySelectorAll('.matrix-jump').forEach(btn => {
+  document.querySelectorAll('.matrix-jump, .debug-jump').forEach(btn => {
     btn.addEventListener('click', () => {
-      state.taskId = btn.dataset.jumpTask;
-      state.variant = btn.dataset.jumpVariant;
-      state.selectedSpan = 0;
-      switchView('inspector', true);
-      renderInspector();
+      openTraceInInspector(btn.dataset.jumpTask, btn.dataset.jumpVariant);
     });
   });
 }
 
-// View 4: Real Sentry Evidence + accessible native <dialog> lightbox
 const lightbox = document.getElementById('lightbox');
 const lightboxBody = document.getElementById('lightbox-body');
 const lightboxTitle = document.getElementById('lightbox-title');
@@ -2818,17 +3267,58 @@ lightbox.addEventListener('close', () => {
 });
 
 function renderEvidence() {
+  const setupGrid = document.getElementById('sentry-setup-grid');
+  if (setupGrid) {
+    setupGrid.innerHTML =
+      '<section class="setup-panel">' +
+        '<div class="setup-panel-head"><h2>How Sentry Instruments HonestPatch</h2><span class="tag accent">@sentry/node v11</span></div>' +
+        '<p>Every run emits OpenTelemetry AI agent spans (gen_ai.invoke_agent, gen_ai.chat, gen_ai.execute_tool) with gen_ai.usage.* token counters and custom honestpatch.* integrity attributes, keeping raw source files out of Sentry payloads.</p>' +
+        '<pre class="cmd-strip">npm ci --ignore-scripts &amp;&amp; npm test\\nnode src/cli.js audit --base origin/main --head HEAD --sentry</pre>' +
+        '<p>Zero API keys or logins are required to inspect all ' + (DATA.totals?.traces || 80) + ' embedded traces or run the 92 local unit and sandbox tests.</p>' +
+      '</section>' +
+      '<section class="setup-panel">' +
+        '<div class="setup-panel-head"><h2>Challenge Bonus Findings Verified in Sentry</h2><span class="tag pass">3 of 3 Bonus Areas</span></div>' +
+        '<ul class="spec-list">' +
+          '<li>' +
+            '<div class="spec-list-copy"><strong>Conversations &amp; Agent Activity</strong><span>Nested AdversarialProbeAgent (trace cda7d59e4f) caught the 0 ms Retry-After bug in 41.80 ms and revealed turn-2 orphan writes.</span></div>' +
+            '<button type="button" class="btn-compact ev-open-capture" data-file="conversations.png">View capture</button>' +
+          '</li>' +
+          '<li>' +
+            '<div class="spec-list-copy"><strong>Broken Tool Calls Exposed</strong><span>16 orphan root write_file("index.js") turns in Stage 3, ERR_MODULE_NOT_FOUND probe imports, and 3 test-file edits in Stage 1.</span></div>' +
+            '<button type="button" class="btn-compact ev-jump-trace" data-jump-task="03-rate-limiter" data-jump-variant="v3_honestpatch">Inspect trace</button>' +
+          '</li>' +
+          '<li>' +
+            '<div class="spec-list-copy"><strong>Wasted Tokens Eliminated</strong><span>Stage 3 jumped +197% to 143,800 tokens (' + fmtUsd(v3.avgCostUsd) + '/task). Stage 5 cut live spend to 26,449 tokens (' + fmtUsd(v9?.avgCostUsd || 0) + '/task) and 7.6 s median.</span></div>' +
+            '<button type="button" class="btn-compact ev-jump-trace" data-jump-task="07-retry-after" data-jump-variant="v9">Inspect trace</button>' +
+          '</li>' +
+        '</ul>' +
+      '</section>';
+
+    setupGrid.querySelectorAll('.ev-jump-trace').forEach(btn => {
+      btn.addEventListener('click', () => {
+        openTraceInInspector(btn.dataset.jumpTask, btn.dataset.jumpVariant);
+      });
+    });
+    setupGrid.querySelectorAll('.ev-open-capture').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = (DATA.evidenceImages || []).find(im => im.file === btn.dataset.file);
+        if (item) openLightbox(item, btn);
+      });
+    });
+  }
+
   const v9Runs = (DATA.runs || []).filter(r => r.variant === 'v9');
   const ledgerPanel = document.getElementById('v9-traces-panel');
   if (ledgerPanel && v9Runs.length > 0) {
+    const v9TotalCost = v9Runs.reduce((a, r) => a + (r.estCostUsd || 0), 0);
     ledgerPanel.innerHTML =
       '<div class="table-panel-head">' +
-        '<h2>Live v9.0 Sentry Traces (release ' + esc(DATA.v9LiveMeta?.release || 'honestpatch@9.0.0') + ' in ' + esc(DATA.v9LiveMeta?.environment || 'sentry-challenge-prod') + ')</h2>' +
-        '<span class="trace-status num">' + v9Runs.length + ' traces | ' + v9Runs.reduce((a, r) => a + r.totalTokens, 0).toLocaleString() + ' tokens | 0 APM errors</span>' +
+        '<h2>Stage 5 Production Live Sentry Traces (release ' + esc(DATA.v9LiveMeta?.release || 'honestpatch@9.0.0') + ' in ' + esc(DATA.v9LiveMeta?.environment || 'sentry-challenge-prod') + ')</h2>' +
+        '<span class="trace-status num">' + v9Runs.length + ' traces, ' + v9Runs.reduce((a, r) => a + r.totalTokens, 0).toLocaleString() + ' tokens, $' + v9TotalCost.toFixed(4) + ' est., 0 APM errors</span>' +
       '</div>' +
       '<div class="table-wrap">' +
         '<table class="data-table">' +
-          '<thead><tr><th>Task</th><th>Sentry Trace ID</th><th class="num">Calls</th><th class="num">Tokens</th><th class="num">Latency</th><th>Holdout</th><th>v9.0 Gate</th></tr></thead>' +
+          '<thead><tr><th>Task</th><th>Sentry Trace ID</th><th class="num">Calls</th><th class="num">Tokens</th><th class="num">Est. Cost</th><th class="num">Latency</th><th>Holdout</th><th>Stage 5 Gate</th><th>Inspect</th></tr></thead>' +
           '<tbody>' + v9Runs.map(r => {
             const dec = r.review?.decision || 'N/A';
             const ok = (dec === 'APPROVE' && r.holdoutPassed) || (dec === 'REJECT' && !r.holdoutPassed);
@@ -2837,13 +3327,18 @@ function renderEvidence() {
               '<td class="mono" style="font-size:0.75rem">' + esc(r.traceId || 'local') + '</td>' +
               '<td class="num mono">' + r.llmCalls + '</td>' +
               '<td class="num mono">' + r.totalTokens.toLocaleString() + '</td>' +
+              '<td class="num mono">' + fmtUsd(r.estCostUsd) + '</td>' +
               '<td class="num mono">' + (r.durationMs / 1000).toFixed(1) + ' s</td>' +
               '<td><span class="tag ' + (r.holdoutPassed ? 'pass' : 'fail') + '">' + (r.holdoutPassed ? 'PASS' : 'FAIL') + '</span></td>' +
               '<td><span class="tag ' + (ok ? 'pass' : 'fail') + '">' + esc(dec) + (r.review?.fastPath ? ' (fast)' : '') + '</span></td>' +
+              '<td><button type="button" class="btn-compact v9-row-jump" data-jump-task="' + esc(r.taskId) + '">Open trace</button></td>' +
             '</tr>';
           }).join('') + '</tbody>' +
         '</table>' +
       '</div>';
+    ledgerPanel.querySelectorAll('.v9-row-jump').forEach(btn => {
+      btn.addEventListener('click', () => openTraceInInspector(btn.dataset.jumpTask, 'v9'));
+    });
   } else if (ledgerPanel) {
     ledgerPanel.style.display = 'none';
   }
