@@ -73,27 +73,57 @@ const evidenceImages = []
 if (fs.existsSync(evidenceDir)) {
   const meta = {
     'overview.png': {
-      title: 'Sentry AI Agents Overview (sentry-challenge-prod)',
-      tag: 'Live Telemetry',
-      desc: 'Initial 48-trace Sentry Cloud capture across Stages 1 to 3, AdversarialProbeAgent, and PRReviewer (168 Gemini calls, 269,387 tokens, 122 tool calls, 0 APM errors), followed by 24 live Stage 4 traces and 8 live Stage 5 traces (80 live traces total) in the same environment.'
+      title: 'Sentry AI Agents Overview: Dec 17 (Stages 1-4) vs Dec 18 (Stage 5)',
+      tag: 'All Stages',
+      desc: 'Full sentry-challenge-prod window across both models (360 LLM calls, 680,328 tokens, 248 tool calls, including pre-calibration trials). The Dec 18 Stage 5 release drops visibly to a fraction of Dec 17 spend and latency.'
+    },
+    'overview-v9.png': {
+      title: 'Sentry AI Agents Overview: Stage 5 Release (honestpatch@9.0.0)',
+      tag: 'Stage 5 Exact',
+      desc: 'Filtered to release honestpatch@9.0.0: exact match to benchmarks/v9-sentry-live.json with 30 gemini-3.5-flash-lite calls, 26,449 tokens (-78.8% vs Stage 4), and 23 tool calls (12 run_property_probe, 11 apply_patch).'
+    },
+    'traces-v9.png': {
+      title: 'Live Sentry Traces Table: All 8 Stage 5 Runs + PRReviewer',
+      tag: '0 APM Errors',
+      desc: 'Every Stage 5 HonestPatch-v9 trace in sentry-challenge-prod finishes in 6.68 s to 34.34 s using 1.6K to 6K tokens (<$0.01) with zero errors across coder, probe, validate, and review roles.'
+    },
+    'models-details.png': {
+      title: 'Sentry AI Agents Model Details: 89% Input Tokens & P95 Latency Drop',
+      tag: 'Models Dashboard',
+      desc: '605,626 input tokens vs 74,702 output tokens proved prompt bloat drove spend. Moving from gemini-3.1-flash-lite-preview (28.10 s P95, 2 retried 429s) to Stage 5 on gemini-3.5-flash-lite cut P95 to 12.07 s with 0 errors.'
+    },
+    'tools-details.png': {
+      title: 'Sentry AI Agents Tool Details: 248 Tool Calls, 0 Tool Errors',
+      tag: 'Tools Dashboard',
+      desc: 'All 248 tool spans across 7 tools reported 0 errors in Sentry APM even while 16 orphan write_file("index.js") calls and 3 test edits silently corrupted runs, motivating custom honestpatch.* attributes.'
     },
     'waterfall-v1.png': {
-      title: 'Sentry Waterfall: Stage 1 Baseline on 07-retry-after',
+      title: 'Sentry Waterfall: Stage 1 Baseline on 07-retry-after (Before)',
       tag: 'Silent Overfit',
-      desc: 'Trace b6fe13e8c6924040a0f46295b84aabab ran 58.59 s across 22 spans and 7 sequential model turns. Public CI exited 0 while invalid Retry-After strings returned 0 ms.'
+      desc: 'Trace b6fe13e8c6924040a0f46295b84aabab ran 58.59 s across 22 spans and 7 sequential turns with Issues 0. Public CI exited 0 while invalid Retry-After strings returned 0 ms.'
+    },
+    'broken-tools-v3.png': {
+      title: 'Broken Tool Calls (Bonus): 7 Orphan write_file("index.js") Retries',
+      tag: 'Wasted Tokens',
+      desc: 'Trace f55cc8b5251b4120ae5a0024e92471b4 (Stage 3, 03-rate-limiter) burned 25,987 tokens across 7 repeated orphan writes to root index.js (1.5K to 5.7K tokens per turn) while Sentry reported Issues 0.'
     },
     'conversations.png': {
-      title: 'Sentry Agent Activity: Nested AdversarialProbeAgent (Bonus)',
+      title: 'Sentry Agent Activity (Bonus): Nested AdversarialProbeAgent',
       tag: 'Conversations View',
-      desc: 'Trace cda7d59e4f74459b99660934fb84bd57 shows AdversarialProbeAgent running run_property_probe in 41.80 ms and catching the 0 ms fallback defect while exposing a turn-2 orphan root write.'
+      desc: 'Trace cda7d59e4f74459b99660934fb84bd57 shows AdversarialProbeAgent running run_property_probe in 41.80 ms (664 B) and catching the 0 ms Retry-After bug while exposing a turn-2 orphan write.'
     },
-    'waterfall-v3.png': {
-      title: 'Sentry Waterfall: Stage 3 Probe Spike on 07-retry-after',
-      tag: 'Rescued Holdout',
-      desc: '28.52 s end-to-end trace with batched inspect_workspace, nested probe verification, and final patch passing all hidden holdout assertions.'
+    'stage5-reject.png': {
+      title: 'Stage 5 Oracle-Free Gate + honestpatch.* Span Attributes (02-csv-parser)',
+      tag: 'Blocked in 7.63 s',
+      desc: 'Trace b26277ed65a64842bfc8186044cf205e rejected a defective green-CI patch in 7.63 s and 3,664 tokens. Sentry Attributes record honestpatch.production_verdict=probe_bug_unresolved and accepted=false.'
+    },
+    'stage5-repair.png': {
+      title: 'Stage 5 Probe + Arbiter Repair on 07-retry-after (After)',
+      tag: 'Clean Pass',
+      desc: 'Trace d95cbe521b4142c19a3c22708cd0ce9c caught the 07-retry-after bug, arbitrated, repaired, and verified hidden holdouts in 4,153 tokens ($0.00067 est.) with honestpatch.production_verdict=clean_pass.'
     },
     'architecture.png': {
-      title: 'HonestPatch Multi-Agent Instrumentation Architecture',
+      title: 'HonestPatch v9.0 Multi-Agent Trace Integrity Architecture',
       tag: 'System Topology',
       desc: 'End-to-end span hierarchy from Bubblewrap isolation and AST/mutation gates to black-box probe arbitration, oracle-free review, and Sentry Cloud telemetry.'
     }
@@ -2157,7 +2187,8 @@ footer {
     <div class="footer-links">
       <span>HonestPatch for the Sentry Agent Tracing Challenge</span>
       <a href="https://github.com/rickramoso/honestpatch" target="_blank" rel="noopener noreferrer">GitHub repository</a>
-      <a href="./HonestPatch.mp4" target="_blank" rel="noopener noreferrer">Walkthrough video (50 s)</a>
+      <a href="https://youtu.be/YeObnl708sc" target="_blank" rel="noopener noreferrer">Walkthrough video (YouTube, 4m 19s)</a>
+      <a href="./HonestPatch.mp4" target="_blank" rel="noopener noreferrer">Direct MP4</a>
       <a href="./HonestPatch.srt" target="_blank" rel="noopener noreferrer">English subtitles (.srt)</a>
     </div>
     <span class="mono num" id="footer-meta"></span>

@@ -1,35 +1,263 @@
 1
-00:00:00,000 --> 00:00:04,670
-HonestPatch (v9.0): Public CI passed 7 of 8, hidden holdouts exposed 3 silent bugs.
+00:00:00,350 --> 00:00:04,043
+Public CI exited zero on
+seven of eight repositories.
 
 2
-00:00:04,750 --> 00:00:10,420
-Stage 1 Baseline on 07-retry-after: npm test exited 0, Retry-After returned 0 ms, Blind PR approved.
+00:00:04,043 --> 00:00:07,079
+Sentry APM reported zero unhandled errors.
 
 3
-00:00:10,500 --> 00:00:15,770
-Live Sentry Cloud: 80 traces across 5 stages, 264 LLM calls, 438,378 tokens, and 0 APM errors.
+00:00:07,079 --> 00:00:11,428
+A blind AI pull-request reviewer
+approved every passing diff.
 
 4
-00:00:15,850 --> 00:00:21,120
-Sentry Waterfall (Stage 1): 58.59 s across 22 spans and 7 sequential turns while CI stayed green.
+00:00:11,428 --> 00:00:16,434
+Yet hidden holdout suites outside the
+sandbox caught three silent bugs.
 
 5
-00:00:21,200 --> 00:00:27,170
-Sentry Agent Activity (Stage 3): AdversarialProbeAgent ran in 41.80 ms and caught the 0 ms bug.
+00:00:16,434 --> 00:00:22,506
+On 07-retry-after, an invalid Retry-After
+header returned zero milliseconds instead
 
 6
-00:00:27,250 --> 00:00:32,720
-Stage 5 Production (Dark mode): probe + arbiter verified 07-retry-after in 4,153 tokens ($0.00067).
+00:00:22,506 --> 00:00:27,840
+of exponential backoff, triggering a
+retry storm against upstream servers.
 
 7
-00:00:32,800 --> 00:00:38,670
-5-Stage Ablation: avg tokens cut 79% (3,306), est. cost $0.00060/task, median latency 7.6 s.
+00:00:27,840 --> 00:00:31,368
+HonestPatch traces five stages of
+a coding agent in
 
 8
-00:00:38,750 --> 00:00:44,220
-Stage 5 Architecture: Bubblewrap sandbox, AST + mutation gates, black-box probe, oracle-free gate.
+00:00:31,368 --> 00:00:36,538
+Sentry Cloud using @sentry/node version
+eleven, custom honestpatch span
 
 9
-00:00:44,300 --> 00:00:49,420
-Audit Green PR: inspect real diffs in the interactive workbench and test your call against PR bots.
+00:00:36,538 --> 00:00:40,641
+attributes, black-box probes, and a
+drop-in Git audit CLI.
+
+10
+00:00:41,683 --> 00:00:46,184
+Inside Sentry Cloud, Stage
+one on 07-retry-after ran
+
+11
+00:00:46,184 --> 00:00:50,386
+58.6 seconds across 22
+spans and seven sequential
+
+12
+00:00:50,386 --> 00:00:54,487
+tool calls while staying
+green with zero issues.
+
+13
+00:00:54,487 --> 00:00:59,488
+Adding an adversarial probe in
+Stage three rescued two hard
+
+14
+00:00:59,488 --> 00:01:04,089
+bugs, but tripled spend from
+48,445 to 143,800 tokens.
+
+15
+00:01:04,089 --> 00:01:05,789
+Sentry exposed why.
+
+16
+00:01:05,789 --> 00:01:11,291
+On 03-rate-limiter, an ambiguous write_file
+path sent the agent
+
+17
+00:01:11,291 --> 00:01:16,692
+into seven consecutive orphan writes
+to root index.js, growing
+
+18
+00:01:16,692 --> 00:01:20,693
+each turn from 1,500 to
+5,700 tokens and burning
+
+19
+00:01:20,693 --> 00:01:25,494
+25,987 tokens while Sentry APM
+still showed zero issues.
+
+20
+00:01:26,550 --> 00:01:31,937
+Opening Sentry Agent Activity on 07-retry-after revealed
+both the win and the leak.
+
+21
+00:01:31,937 --> 00:01:36,793
+A nested AdversarialProbeAgent span
+executed run_property_probe in 41.8
+
+22
+00:01:36,793 --> 00:01:41,497
+milliseconds and caught the
+zero-millisecond Retry-After bug directly
+
+23
+00:01:41,497 --> 00:01:45,519
+from the specification, without
+ever seeing hidden holdouts.
+
+24
+00:01:45,519 --> 00:01:48,098
+The same timeline also caught a turn-two
+
+25
+00:01:48,098 --> 00:01:51,513
+orphan write before the coder touched src/index.js.
+
+26
+00:01:51,513 --> 00:01:55,762
+Fixing those four trace-exposed flaws
+in Stage four lifted hidden
+
+27
+00:01:55,762 --> 00:01:58,721
+holdouts from three of eight
+to seven of eight.
+
+28
+00:01:59,783 --> 00:02:04,733
+In Stage five, release honestpatch
+9.0.0 runs inside a Linux
+
+29
+00:02:04,733 --> 00:02:10,071
+Bubblewrap sandbox, switches edits and
+probes to plain text, and
+
+30
+00:02:10,071 --> 00:02:15,117
+adds oxc-parser AST checks
+and six diff-targeted mutations.
+
+31
+00:02:15,117 --> 00:02:22,008
+On 02-csv-parser, this live Sentry trace finishes
+in 7.63 seconds and 3,664 tokens.
+
+32
+00:02:22,008 --> 00:02:31,033
+Sentry Attributes record honestpatch.production_verdict as
+probe_bug_unresolved and accepted as false,
+
+33
+00:02:31,033 --> 00:02:35,886
+blocking a broken green-CI patch
+with zero holdout access.
+
+34
+00:02:35,886 --> 00:02:40,350
+On 07-retry-after, the same
+pipeline catches the bug,
+
+35
+00:02:40,350 --> 00:02:44,426
+arbitrates, repairs, and verifies
+a clean pass in
+
+36
+00:02:44,426 --> 00:02:48,114
+4,153 tokens, about six
+hundredths of a cent.
+
+37
+00:02:49,150 --> 00:02:56,026
+Across all three Sentry AI Agents
+dashboards, the release shift is unmistakable.
+
+38
+00:02:56,026 --> 00:03:01,408
+Model Details showed 89 percent of
+all tokens were input tokens,
+
+39
+00:03:01,408 --> 00:03:08,184
+explaining why prompt compaction and plain-text
+edits drove the savings, while
+
+40
+00:03:08,184 --> 00:03:12,769
+P95 latency dropped from 28.1
+seconds to 12.1 seconds.
+
+41
+00:03:12,769 --> 00:03:18,449
+Filtering AI Agents Overview to
+honestpatch 9.0.0 matches our live
+
+42
+00:03:18,449 --> 00:03:23,631
+benchmark to the single token:
+30 model calls, 26,449 tokens,
+
+43
+00:03:23,631 --> 00:03:29,013
+and zero errors, cutting average
+spend 78.8 percent below Stage
+
+44
+00:03:29,013 --> 00:03:32,401
+four and 81.6 percent below Stage three.
+
+45
+00:03:32,401 --> 00:03:37,683
+In paired evaluations across 56
+live runs and 14 repositories,
+
+46
+00:03:37,683 --> 00:03:43,463
+release 9.0 hit ten of
+ten clean approvals on gemini-3.5-flash-lite
+
+47
+00:03:43,463 --> 00:03:49,841
+main tasks and four of
+four on unseen gemini-3.1-flash-lite repositories.
+
+48
+00:03:50,883 --> 00:03:55,579
+In the interactive workbench, judges
+can step through all 80
+
+49
+00:03:55,579 --> 00:03:59,999
+live Sentry traces, test their
+own code review against PR
+
+50
+00:03:59,999 --> 00:04:03,406
+bots in Audit Green PR,
+or run our CLI locally
+
+51
+00:04:03,406 --> 00:04:05,708
+on any Git diff at zero tokens.
+
+52
+00:04:05,708 --> 00:04:09,483
+Explore the live trace workbench
+with no login at
+
+53
+00:04:09,483 --> 00:04:13,903
+rickramoso dot github dot io
+slash honestpatch, or clone
+
+54
+00:04:13,903 --> 00:04:18,414
+the repository and verify all
+92 automated tests offline.
