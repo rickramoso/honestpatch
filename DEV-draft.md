@@ -16,7 +16,7 @@ Three production bugs sat behind that green check:
 2. In the immutable JSON patcher (`08-json-patch`), deleting a missing nested key (`missing.deep.key`) mutated the target shape by inserting `{ missing: { deep: {} } }`.
 3. In the SemVer 2.0.0 comparator (`01-semver-sort`), `main.split('-')` truncated prerelease tags that contain hyphens, such as `1.0.0-rc-1.2`.
 
-![Sentry Trace Waterfall for Stage 1 Baseline on 07-retry-after: 58.59 s, 22 spans, 7 turns, Issues 0 while shipping a 0 ms retry storm](https://rickramoso.github.io/honestpatch/evidence/waterfall-v1.png)
+![Sentry Trace Waterfall for Stage 1 Baseline on 07-retry-after: 58.59 s, 22 spans, 7 turns, Issues 0 while shipping a 0 ms retry storm](https://rickramoso.github.io/honestpatch/evidence/waterfall-v1.png?v=20261226)
 *Stage 1 baseline on `07-retry-after` (`trace b6fe13e8c6924040a0f46295b84aabab`): 58.59 s, 22 spans, 7 sequential model turns, and `Issues 0` while shipping the `0 ms` retry storm.*
 
 To catch silent defects before merge, I added an independent `AdversarialProbeAgent` inside the same Sentry trace to attack passing patches. In Stage 3, the probe rescued two hard bugs that Stages 1 and 2 missed, while tripling spend from 48,445 to 143,800 tokens and lowering hidden holdout accuracy from 4 of 8 to 3 of 8.
@@ -206,7 +206,7 @@ Across all 28 paired tasks (56 live runs), release 9.0 raised clean approvals fr
 
 The full 20-hour `sentry-challenge-prod` window below includes Dec 17 pre-calibration trial runs alongside the 80 recorded benchmark traces (`360` total LLM calls, `680,328` tokens, `248` tool calls across both `gemini-3.1-flash-lite-preview` and `gemini-3.5-flash-lite`). The Dec 18 release on the right edge drops visibly to a small fraction of Dec 17 spend and latency.
 
-![Sentry AI Agents Overview across Dec 17 and Dec 18 in sentry-challenge-prod showing both Gemini models and the Stage 5 drop](https://rickramoso.github.io/honestpatch/evidence/overview.png)
+![Sentry AI Agents Overview across Dec 17 and Dec 18 in sentry-challenge-prod showing both Gemini models and the Stage 5 drop](https://rickramoso.github.io/honestpatch/evidence/overview.png?v=20261226)
 
 Filtering the same dashboard to release `honestpatch@9.0.0` isolates the 8 live Stage 5 runs and matches `benchmarks/v9-sentry-live.json` to the single call and token: `30` `gemini-3.5-flash-lite` calls, `26,449` tokens (`-78.8%` vs Stage 4, `-81.6%` vs Stage 3), and `23` tool calls (`12` `run_property_probe`, `11` `apply_patch`), with zero `write_file`, `list_files`, or `read_file` overhead.
 
@@ -234,7 +234,7 @@ On `03-rate-limiter` (`trace f55cc8b5251b4120ae5a0024e92471b4`), Sentry's **Agen
 
 On `07-retry-after` (`trace cda7d59e4f74459b99660934fb84bd57`), **Agent Activity** showed `HonestPatch-v3_honestpatch` spawning a nested `AdversarialProbeAgent` span. Its `run_property_probe` tool finished in `41.80 ms` (`664 B` payload) and caught the `Retry-After: 'invalid-date'` bug while also revealing a turn-2 orphan write before `src/index.js`.
 
-![Sentry Agent Activity for trace cda7d59e showing nested AdversarialProbeAgent running run_property_probe in 41.80 ms](https://rickramoso.github.io/honestpatch/evidence/conversations.png)
+![Sentry Agent Activity for trace cda7d59e showing nested AdversarialProbeAgent running run_property_probe in 41.80 ms](https://rickramoso.github.io/honestpatch/evidence/conversations.png?v=20261226)
 
 ### 4. Stage 5 (`honestpatch@9.0.0`) live traces with custom `honestpatch.*` span attributes
 
